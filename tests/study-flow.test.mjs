@@ -81,3 +81,22 @@ test('daily essays rotate through the available catalog before repeating', () =>
   }
   assert.equal(assigned.size, essays.length);
 });
+
+test('an overnight confirmation retains its plan date and its actual submission date in backups', () => {
+  const state = createState();
+  const plan = ensurePlan(state, '2027-02-10', questions, essays);
+  const q = questions.find((item) => item.id === plan.items[0].id);
+  const attempt = {
+    questionId: q.id,
+    methodId: q.methodId,
+    choice: (q.answer + 1) % 4,
+    correct: false,
+    planDay: plan.day,
+    day: '2027-02-11',
+  };
+  recordAttempt(state, attempt);
+  const saved = parseBackup(exportBackup(state));
+  assert.deepEqual(saved.attempts, [attempt]);
+  assert.equal(getMistakes(saved)[0].nextDue, '2027-02-12');
+  assert.throws(() => recordAttempt(saved, { ...attempt, planDay: '2027-02-31' }));
+});

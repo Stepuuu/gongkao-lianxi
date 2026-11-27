@@ -14,6 +14,16 @@ import { essayList, essayDetail } from './ui/essays.js';
 import { reviewPage, recordsPage } from './ui/records.js';
 
 let displayedDay;
+function showDate() {
+  displayedDay = dayKey();
+  document.getElementById('mast-date').textContent = new Intl.DateTimeFormat('zh-CN', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    weekday: 'long',
+  }).format(new Date());
+}
+
 function render(moveFocus = false) {
   const parts = location.hash.slice(1).split('/');
   const [page, raw, extra] = parts;
@@ -23,14 +33,8 @@ function render(moveFocus = false) {
   } catch {
     value = '';
   }
-  displayedDay = dayKey();
+  showDate();
   planToday();
-  document.getElementById('mast-date').textContent = new Intl.DateTimeFormat('zh-CN', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    weekday: 'long',
-  }).format(new Date());
   const nav =
     {
       method: 'methods',
@@ -66,6 +70,7 @@ function syncDay() {
   if (dayKey() !== displayedDay) {
     // Keep an open writing page intact across midnight. Submissions use the current date.
     if (location.hash.startsWith('#essay/') || location.hash.startsWith('#drill/')) {
+      showDate();
       planToday();
       return;
     }

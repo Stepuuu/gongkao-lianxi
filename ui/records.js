@@ -2,6 +2,7 @@ import {
   main,
   state,
   dayKey,
+  dailyProgress,
   getMistakes,
   getWeaknesses,
   methods,
@@ -173,7 +174,7 @@ function dayContents(group) {
   const plan = group.plan;
   let content = '';
   if (plan) {
-    const answered = new Set(group.questions.map((attempt) => attempt.questionId));
+    const { answered } = dailyProgress(plan);
     const completed = plan.items.filter((item) => answered.has(item.id)).length;
     const essay = emap.get(plan.essayId);
     const submitted = group.essays.some((attempt) => attempt.essayId === plan.essayId);
@@ -242,11 +243,16 @@ function draftList(entries) {
 }
 
 function backupPanel() {
+  const offlineDownload =
+    document.querySelector('meta[name="offline-edition"]') && location.protocol !== 'file:'
+      ? '<a class="outline" download="砚习离线练习册.html" href="./index.html">下载离线练习册</a>'
+      : '';
   return (
     section('本机备份') +
     '<section class="panel"><p class="prose">备份包含每日计划、全部作答和申论草稿。换浏览器或设备时，可导入 JSON 文件恢复。</p>' +
     '<div class="actions"><button type="button" class="outline" id="backup-export">导出 JSON 备份</button>' +
     '<button type="button" class="outline" id="backup-import">选择备份文件</button>' +
+    offlineDownload +
     '<input id="backup-file" type="file" accept=".json,application/json" aria-label="选择 JSON 备份文件" hidden></div>' +
     '<p id="backup-status" role="status" aria-live="polite" class="sub"></p><div id="backup-preview"></div></section>'
   );

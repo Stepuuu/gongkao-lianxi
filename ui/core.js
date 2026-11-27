@@ -65,7 +65,9 @@ export function planToday() {
   return plan;
 }
 export function dailyProgress(plan) {
-  const answered = new Set(state.attempts.filter((a) => a.day === plan.day).map((a) => a.questionId));
+  const answered = new Set(
+    state.attempts.filter((a) => (a.planDay ?? a.day) === plan.day).map((a) => a.questionId),
+  );
   const items = plan.items.filter((i) => qmap.has(i.id));
   const done = items.filter((i) => answered.has(i.id)).length;
   const essayDone = state.essayAttempts.some((a) => a.day === plan.day && a.essayId === plan.essayId);

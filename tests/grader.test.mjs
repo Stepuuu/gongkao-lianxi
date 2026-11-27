@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { essays } from "../data/shenlun.js";
+import { essays as documentExercises } from "../data/extension/document.js";
 import { countWords, gradeEssay } from "../lib/grader.js";
 
 const first = essays[0];
@@ -84,4 +85,35 @@ test("word-limit feedback starts exactly one character beyond the limit", () => 
   assert.match(gradeEssay(first, fit + "甲").suggestions.join(""), /超出1字/);
   const essay = essays.find(e => e.type === "文章写作");
   assert.match(gradeEssay(essay, "题").suggestions.join(""), /还差599字/);
+});
+
+test("the closure timetable binds each date to its status", () => {
+  const task = essays.find(e => e.id === "sl-07");
+  for (const [fact, change] of [
+    ["6月10日恢复开放", "6月10日仍闭馆"],
+    ["6月10日恢复开放", "6月10日暂不恢复开放"],
+    ["6月10日恢复开放", "7月10日恢复开放"],
+    ["6月3日至9日闭馆", "6月3日至9日正常开放"]
+  ]) {
+    const grade = gradeEssay(task, task.reference.replace(fact, change));
+    assert.ok(grade.score < grade.maxScore, change);
+    assert.ok(grade.points[0].earned < grade.points[0].max, change);
+    assert.match(grade.points[0].feedback, /6月10日恢复开放/);
+  }
+  for (const correct of ["6月10日起恢复开放", "六月十日重新开馆", "10日复开"]) {
+    const grade = gradeEssay(task, task.reference.replace("6月10日恢复开放", correct));
+    assert.equal(grade.points[0].earned, grade.points[0].max, correct);
+  }
+});
+
+test("each written exercise uses its own genre in feedback for a missing title", () => {
+  const written = [...essays.filter(e => e.id === "sl-07"), ...documentExercises.filter(e => e.form.issuer)];
+  assert.equal(written.length, 4);
+  for (const task of written) {
+    const [title, ...body] = task.reference.split("\n");
+    const grade = gradeEssay(task, body.join("\n"));
+    assert.ok(grade.points.at(-1).earned < grade.points.at(-1).max, task.id);
+    assert.ok(grade.points.at(-1).feedback.includes(title), task.id);
+    assert.ok(grade.suggestions.some(tip => tip.includes(title)), task.id);
+  }
 });

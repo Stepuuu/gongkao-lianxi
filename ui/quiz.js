@@ -56,7 +56,6 @@ export function drill(mode, id) {
       .filter((m) => qmap.has(m.questionId) && (!id || id === m.questionId))
       .map((m) => ({ question: qmap.get(m.questionId), reason: '间隔复习 · 下次到期 ' + m.nextDue }));
   }
-  const dayStart = dayKey();
   let index = 0,
     selected = null,
     locked = false,
@@ -84,11 +83,14 @@ export function drill(mode, id) {
     if (index >= items.length) return finished();
     const { question: q, reason } = items[index];
     if (viewOnly) {
-      const previous = state.attempts.findLast((a) => a.day === plan.day && a.questionId === q.id);
+      const previous = state.attempts.findLast(
+        (a) => (a.planDay ?? a.day) === plan.day && a.questionId === q.id,
+      );
       selected = Number(previous?.choice);
       locked = true;
     }
     const correct = selected === q.answer;
+    const overnight = mode === 'daily' && plan.day !== dayKey();
     const methodHref = '#method/' + uri(q.methodId);
     const other = questions
       .filter((x) => x.methodId === q.methodId && x.id !== q.id)
@@ -162,6 +164,9 @@ export function drill(mode, id) {
           '</h3><p>' +
           esc(q.explanation) +
           '</p>' +
+          (overnight && !viewOnly
+            ? '<p class="sub">本题计入原计划，学习记录按实际提交日期保存。</p>'
+            : '') +
           (q.sourceUrl ? sourceList([{ title: q.sourceTitle || '核对原文', url: q.sourceUrl }]) : '') +
           '<div class="actions">' +
           link(methodHref, '回看解题方法', 'textlink') +
@@ -171,7 +176,13 @@ export function drill(mode, id) {
       '<div class="actions"><button class="btn" id="quiz-submit" ' +
       (!locked && selected === null ? 'disabled' : '') +
       '>' +
-      (locked ? (index + 1 === items.length ? '查看小结' : '下一题　→') : '确认答案') +
+      (locked
+        ? overnight
+          ? '进入今天的计划'
+          : index + 1 === items.length
+            ? '查看小结'
+            : '下一题　→'
+        : '确认答案') +
       '</button></div></section></div>';
     main.querySelectorAll('[data-choice]').forEach(
       (b) =>
@@ -188,6 +199,10 @@ export function drill(mode, id) {
     const submit = main.querySelector('#quiz-submit');
     submit.onclick = () => {
       if (locked) {
+        if (mode === 'daily' && plan.day !== dayKey()) {
+          location.hash = '#today';
+          return;
+        }
         index++;
         selected = null;
         locked = false;
@@ -196,10 +211,6 @@ export function drill(mode, id) {
         return;
       }
       if (selected === null) return;
-      if (mode === 'daily' && dayKey() !== dayStart) {
-        location.hash = '#today';
-        return;
-      }
       locked = true;
       if (selected === q.answer) score++;
       recordAttempt(state, {
@@ -208,6 +219,7 @@ export function drill(mode, id) {
         choice: selected,
         correct: selected === q.answer,
         day: dayKey(),
+        ...(mode === 'daily' ? { planDay: plan.day } : {}),
       });
       persist();
       render();
