@@ -1,0 +1,216 @@
+import {
+  main,
+  state,
+  dayKey,
+  planToday,
+  dailyProgress,
+  getMistakes,
+  questions,
+  qmap,
+  mmap,
+  titleOf,
+  labels,
+  heading,
+  esc,
+  uri,
+  link,
+  back,
+  persist,
+  scrollToContent,
+} from './core.js';
+import { recordAttempt } from '../lib/planner.js';
+
+export function drill(mode, id) {
+  const plan = planToday(),
+    progress = dailyProgress(plan);
+  const attempted = new Set(state.attempts.map((a) => a.questionId));
+  let items = [],
+    title = '行测练习',
+    returnTo = '#today',
+    viewOnly = false;
+  if (mode === 'daily') {
+    title = '每日行测';
+    viewOnly = progress.done === progress.items.length;
+    const remaining = viewOnly
+      ? progress.items
+      : progress.items.filter((i) => !progress.answered.has(i.id));
+    items = remaining.map((i) => ({ question: qmap.get(i.id), reason: i.reason }));
+  } else if (mode === 'method' && mmap.has(id)) {
+    title = titleOf(id);
+    returnTo = '#method/' + uri(id);
+    items = questions
+      .filter((q) => q.methodId === id)
+      .sort((a, b) => Number(attempted.has(a.id)) - Number(attempted.has(b.id)))
+      .map((question) => ({
+        question,
+        reason: attempted.has(question.id) ? '同法巩固' : '同法专项练习',
+      }));
+  } else if (mode === 'one' && qmap.has(id)) {
+    items = [{ question: qmap.get(id), reason: '自主选题' }];
+    returnTo = '#method/' + uri(qmap.get(id).methodId);
+  } else if (mode === 'wrong') {
+    title = '错题重练';
+    returnTo = '#review';
+    items = getMistakes(state)
+      .filter((m) => qmap.has(m.questionId) && (!id || id === m.questionId))
+      .map((m) => ({ question: qmap.get(m.questionId), reason: '间隔复习 · 下次到期 ' + m.nextDue }));
+  }
+  const dayStart = dayKey();
+  let index = 0,
+    selected = null,
+    locked = false,
+    score = 0;
+  function finished() {
+    const essay = plan.essayId;
+    main.innerHTML =
+      '<div class="quiz">' +
+      back(returnTo, '返回') +
+      heading(items.length ? '本组练习完成' : '暂无待练题目') +
+      '<div class="panel"><h2>' +
+      (viewOnly
+        ? '已回顾 ' + items.length + ' 道题'
+        : items.length
+          ? '本组答对 ' + score + ' / ' + items.length + ' 题'
+          : '本次没有可展示的题目') +
+      '</h2><div class="actions">' +
+      (mode === 'daily' && essay ? link('#essay/' + uri(essay), '进入今日申论', 'btn') : '') +
+      link('#review', '查看错题与弱项') +
+      link('#today', '回到今日练习') +
+      '</div></div></div>';
+    scrollToContent();
+  }
+  function render() {
+    if (index >= items.length) return finished();
+    const { question: q, reason } = items[index];
+    if (viewOnly) {
+      const previous = state.attempts.findLast((a) => a.day === plan.day && a.questionId === q.id);
+      selected = Number(previous?.choice);
+      locked = true;
+    }
+    const correct = selected === q.answer;
+    const methodHref = '#method/' + uri(q.methodId);
+    const other = questions
+      .filter((x) => x.methodId === q.methodId && x.id !== q.id)
+      .sort(
+        (a, b) =>
+          Number(state.attempts.some((v) => v.questionId === a.id)) -
+          Number(state.attempts.some((v) => v.questionId === b.id)),
+      )[0];
+    const total = mode === 'daily' ? progress.items.length : items.length;
+    const position = index + 1 + (mode === 'daily' && !viewOnly ? progress.done : 0);
+    const options = q.options
+      .map((s, i) => {
+        const style = locked
+          ? i === q.answer
+            ? ' correct'
+            : i === selected
+              ? ' wrong'
+              : ''
+          : i === selected
+            ? ' selected'
+            : '';
+        const mark = locked
+          ? i === q.answer
+            ? '（正确答案）'
+            : i === selected
+              ? '（你的选择）'
+              : ''
+          : '';
+        return (
+          '<button type="button" class="choice' +
+          style +
+          '" data-choice="' +
+          i +
+          '" aria-pressed="' +
+          (i === selected) +
+          '" ' +
+          (locked ? 'disabled' : '') +
+          '><span class="letter">' +
+          labels[i] +
+          '</span><span>' +
+          esc(s) +
+          mark +
+          '</span></button>'
+        );
+      })
+      .join('');
+    main.innerHTML =
+      '<div class="quiz">' +
+      back(returnTo, '返回') +
+      '<header class="head"><span class="eyebrow">' +
+      esc(title) +
+      '　/　第 ' +
+      position +
+      ' 题，共 ' +
+      total +
+      ' 题</span><h1>' +
+      esc(titleOf(q.methodId)) +
+      '</h1></header>' +
+      '<section class="panel"><div class="inline between"><span class="pill">' +
+      esc(q.difficulty) +
+      '</span><span class="sub">' +
+      esc(reason) +
+      '</span></div><div class="question">' +
+      esc(q.stem) +
+      '</div><div class="choices" role="group" aria-label="答案选项">' +
+      options +
+      '</div>' +
+      (locked
+        ? '<div class="feedback" aria-live="polite"><h3>' +
+          (correct ? '回答正确' : '正确答案 ' + labels[q.answer]) +
+          '</h3><p>' +
+          esc(q.explanation) +
+          '</p><div class="actions">' +
+          link(methodHref, '回看解题方法', 'textlink') +
+          (!correct && other ? link('#drill/one/' + uri(other.id), '换一道同法题', 'textlink') : '') +
+          '</div></div>'
+        : '') +
+      '<div class="actions"><button class="btn" id="quiz-submit" ' +
+      (!locked && selected === null ? 'disabled' : '') +
+      '>' +
+      (locked ? (index + 1 === items.length ? '查看小结' : '下一题　→') : '确认答案') +
+      '</button></div></section></div>';
+    main.querySelectorAll('[data-choice]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          selected = Number(b.dataset.choice);
+          main.querySelectorAll('[data-choice]').forEach((el) => {
+            const picked = el === b;
+            el.classList.toggle('selected', picked);
+            el.setAttribute('aria-pressed', String(picked));
+          });
+          main.querySelector('#quiz-submit').disabled = false;
+        }),
+    );
+    const submit = main.querySelector('#quiz-submit');
+    submit.onclick = () => {
+      if (locked) {
+        index++;
+        selected = null;
+        locked = false;
+        render();
+        scrollToContent();
+        return;
+      }
+      if (selected === null) return;
+      if (mode === 'daily' && dayKey() !== dayStart) {
+        location.hash = '#today';
+        return;
+      }
+      locked = true;
+      if (selected === q.answer) score++;
+      recordAttempt(state, {
+        questionId: q.id,
+        methodId: q.methodId,
+        choice: selected,
+        correct: selected === q.answer,
+        day: dayKey(),
+      });
+      persist();
+      render();
+      main.querySelector('#quiz-submit')?.focus({ preventScroll: true });
+      main.querySelector('.feedback')?.scrollIntoView({ block: 'nearest' });
+    };
+  }
+  render();
+}

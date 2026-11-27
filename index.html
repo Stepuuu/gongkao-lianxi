@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#173e32" />
+    <meta
+      name="description"
+      content="砚习为你编排每日行测与申论练习，从错题回到方法，用材料依据修改作答。"
+    />
+    <title>砚习 · 考公练习册</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">跳到练习内容</a>
+    <aside class="rail">
+      <a class="brand" href="#today" aria-label="砚习首页"
+        ><b class="seal">砚</b><span>砚习<small>考公练习册</small></span></a
+      >
+      <nav aria-label="主导航">
+        <a href="#today" data-nav="today"><span class="navmark" aria-hidden="true">日</span>今日练习</a>
+        <a href="#methods" data-nav="methods"
+          ><span class="navmark" aria-hidden="true">法</span>行测方法</a
+        >
+        <a href="#essays" data-nav="essays"
+          ><span class="navmark" aria-hidden="true">文</span>申论练笔</a
+        >
+        <a href="#review" data-nav="review"
+          ><span class="navmark" aria-hidden="true">订</span>错题与弱项</a
+        >
+        <a href="#records" data-nav="records"
+          ><span class="navmark" aria-hidden="true">记</span>学习记录</a
+        >
+      </nav>
+      <div class="rail-foot"><span class="status-dot"></span>学习记录保存在本机</div>
+    </aside>
+    <div class="workspace">
+      <div class="mast">
+        <span>砚习 <i>/</i> 个人自习室</span><time id="mast-date"></time>
+      </div>
+      <div id="storage-alert" role="alert" hidden></div>
+      <main id="main" tabindex="-1"><p>正在翻开练习册…</p></main>
+    </div>
+    <div id="notice" role="status" aria-live="polite"></div>
+    <noscript>请开启 JavaScript 以加载题库并在本机保存作答。</noscript>
+  </body>
+</html>

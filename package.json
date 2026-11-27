@@ -1,0 +1,10 @@
+{
+  "name": "gongkao-lianxi",
+  "version": "1.0.0",
+  "private": true,
+  "description": "砚习 · 行测与申论每日练习",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node server.js", "test": "node --test" },
+  "license": "MIT"
+}
