@@ -1,3 +1,7 @@
+import { figureStem, figureChoice } from './figures.js';
+import { topics, topicIdFor } from '../data/topics.js';
+import { originLabel } from './specialties.js';
+import { startPracticeClock, stopPracticeClock, formatTime } from './practice-clock.js';
 import {
   main,
   state,
@@ -29,7 +33,14 @@ export function drill(mode, id) {
     title = '行测练习',
     returnTo = '#today',
     viewOnly = false;
-  if (mode === 'daily') {
+  if (mode === 'topic' && topics.some((t) => t.id === id)) {
+    title = topics.find((t) => t.id === id).title;
+    returnTo = '#topic/' + uri(id);
+    items = questions
+      .filter((q) => topicIdFor(q) === id)
+      .sort((a, b) => Number(attempted.has(a.id)) - Number(attempted.has(b.id)))
+      .map((question) => ({ question, reason: '细分专项练习' }));
+  } else if (mode === 'daily') {
     title = '每日行测';
     viewOnly = progress.done === progress.items.length;
     const remaining = viewOnly
@@ -60,6 +71,9 @@ export function drill(mode, id) {
     selected = null,
     locked = false,
     score = 0;
+  let elapsedMs = null,
+    totalMs = 0,
+    finishClock = null;
   function finished() {
     const essay = plan.essayId;
     main.innerHTML =
@@ -72,7 +86,9 @@ export function drill(mode, id) {
         : items.length
           ? '本组答对 ' + score + ' / ' + items.length + ' 题'
           : '本次没有可展示的题目') +
-      '</h2><div class="actions">' +
+      '</h2>' +
+      (!viewOnly ? '<p class="sub">本组有效用时 ' + formatTime(totalMs) + '</p>' : '') +
+      '<div class="actions">' +
       (mode === 'daily' && essay ? link('#essay/' + uri(essay), '进入今日申论', 'btn') : '') +
       link('#review', '查看错题与弱项') +
       link('#today', '回到今日练习') +
@@ -80,6 +96,7 @@ export function drill(mode, id) {
     scrollToContent();
   }
   function render() {
+    stopPracticeClock();
     if (index >= items.length) return finished();
     const { question: q, reason } = items[index];
     if (viewOnly) {
@@ -87,11 +104,13 @@ export function drill(mode, id) {
         (a) => (a.planDay ?? a.day) === plan.day && a.questionId === q.id,
       );
       selected = Number(previous?.choice);
+      elapsedMs = previous?.elapsedMs ?? null;
       locked = true;
     }
+    const topic = topics.find((t) => t.id === topicIdFor(q));
     const correct = selected === q.answer;
     const overnight = mode === 'daily' && plan.day !== dayKey();
-    const methodHref = '#method/' + uri(q.methodId);
+    const methodHref = topic ? '#topic/' + uri(topic.id) : '#method/' + uri(q.methodId);
     const other = questions
       .filter((x) => x.methodId === q.methodId && x.id !== q.id)
       .sort(
@@ -131,7 +150,7 @@ export function drill(mode, id) {
           '><span class="letter">' +
           labels[i] +
           '</span><span>' +
-          esc(s) +
+          figureChoice(q, i) +
           mark +
           '</span></button>'
         );
@@ -147,14 +166,20 @@ export function drill(mode, id) {
       ' 题，共 ' +
       total +
       ' 题</span><h1>' +
-      esc(titleOf(q.methodId)) +
+      esc(topic?.title || titleOf(q.methodId)) +
       '</h1></header>' +
       '<section class="panel"><div class="inline between"><span class="pill">' +
-      esc(q.difficulty) +
+      esc(originLabel(q) + ' · ' + q.difficulty) +
       '</span><span class="sub">' +
       esc(reason) +
-      '</span></div><div class="question">' +
-      esc(q.stem) +
+      '</span></div>' +
+      (locked
+        ? elapsedMs === null
+          ? ''
+          : '<p class="sub">本题用时 ' + formatTime(elapsedMs) + '</p>'
+        : '<div class="qclock inline"><span>本题用时 <time>00:00</time></span><button class="light-btn" type="button">暂停计时</button></div>') +
+      '<div class="question">' +
+      figureStem(q) +
       '</div><div class="choices" role="group" aria-label="答案选项">' +
       options +
       '</div>' +
@@ -196,6 +221,8 @@ export function drill(mode, id) {
           main.querySelector('#quiz-submit').disabled = false;
         }),
     );
+    if (!locked)
+      finishClock = startPracticeClock(main.querySelector('.qclock'), location.hash + '/' + q.id);
     const submit = main.querySelector('#quiz-submit');
     submit.onclick = () => {
       if (locked) {
@@ -211,6 +238,8 @@ export function drill(mode, id) {
         return;
       }
       if (selected === null) return;
+      elapsedMs = finishClock();
+      totalMs += elapsedMs;
       locked = true;
       if (selected === q.answer) score++;
       recordAttempt(state, {
@@ -218,6 +247,7 @@ export function drill(mode, id) {
         methodId: q.methodId,
         choice: selected,
         correct: selected === q.answer,
+        elapsedMs,
         day: dayKey(),
         ...(mode === 'daily' ? { planDay: plan.day } : {}),
       });

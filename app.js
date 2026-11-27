@@ -1,3 +1,9 @@
+import { sourcePractice } from './ui/source-practice.js';
+import { readingsPage } from './ui/readings.js';
+import { affairsPage } from './ui/affairs.js';
+import { stopPracticeClock } from './ui/practice-clock.js';
+import { specialtyList, specialty, archivePage } from './ui/specialties.js';
+import { paperPage } from './ui/papers.js';
 import {
   main,
   dayKey,
@@ -25,6 +31,7 @@ function showDate() {
 }
 
 function render(moveFocus = false) {
+  stopPracticeClock();
   const parts = location.hash.slice(1).split('/');
   const [page, raw, extra] = parts;
   let value = '';
@@ -37,9 +44,12 @@ function render(moveFocus = false) {
   planToday();
   const nav =
     {
-      method: 'methods',
+      source: 'archive',
+      method: 'topics',
+      methods: 'topics',
+      topic: 'topics',
       essay: 'essays',
-      drill: raw === 'daily' ? 'today' : raw === 'wrong' ? 'review' : 'methods',
+      drill: raw === 'daily' ? 'today' : raw === 'wrong' ? 'review' : 'topics',
     }[page] ||
     page ||
     'today';
@@ -48,6 +58,13 @@ function render(moveFocus = false) {
     else element.removeAttribute('aria-current');
   }
   if (!page || page === 'today' || page === 'main') home();
+  else if (page === 'topics') specialtyList();
+  else if (page === 'topic') specialty(value);
+  else if (page === 'source') sourcePractice(value);
+  else if (page === 'archive') archivePage();
+  else if (page === 'papers') paperPage();
+  else if (page === 'readings') readingsPage();
+  else if (page === 'affairs') affairsPage();
   else if (page === 'methods') methodList();
   else if (page === 'method') methodDetail(value);
   else if (page === 'essays') essayList();
@@ -69,7 +86,11 @@ function render(moveFocus = false) {
 function syncDay() {
   if (dayKey() !== displayedDay) {
     // Keep an open writing page intact across midnight. Submissions use the current date.
-    if (location.hash.startsWith('#essay/') || location.hash.startsWith('#drill/')) {
+    if (
+      location.hash.startsWith('#essay/') ||
+      location.hash.startsWith('#drill/') ||
+      location.hash === '#papers'
+    ) {
       showDate();
       planToday();
       return;

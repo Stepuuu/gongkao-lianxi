@@ -956,3 +956,90 @@ details[open] > summary {
     }
   }
 }
+@media (max-width: 790px) {
+  .rail nav {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+  .rail nav a {
+    flex: 0 1 auto;
+    padding-inline: 9px;
+  }
+}
+#topic-results section + section {
+  margin-top: 1.5rem;
+}
+.qclock {
+  margin: 12px 0;
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.qclock .light-btn {
+  min-height: 36px;
+  padding: 6px 12px;
+}
+.paper-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.paper-numbers button {
+  min-width: 40px;
+  padding: 6px;
+}
+.paper-counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+.paper-counts label {
+  display: grid;
+  gap: 4px;
+}
+.paper-counts input {
+  width: 100%;
+  max-width: 12em;
+  padding: 0.5em;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--white);
+  color: var(--ink);
+}
+.diagram-board {
+  display: grid;
+  grid-template-columns: repeat(3, 46px);
+  gap: 12px;
+  padding: 12px;
+  width: max-content;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: white;
+  margin: 12px 0;
+}
+.diagram-tile,
+.diagram-unknown {
+  width: 46px;
+  height: 46px;
+  display: inline-grid;
+  vertical-align: middle;
+  border: 1px solid #343f39;
+  background: #858c87;
+}
+.diagram-tile {
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 1px;
+}
+.diagram-tile i {
+  background: white;
+}
+.diagram-tile i.ink {
+  background: #19352c;
+}
+.diagram-unknown {
+  place-items: center;
+  background: white;
+  font-size: 22px;
+}

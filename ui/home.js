@@ -1,3 +1,5 @@
+import { affairs } from '../data/affairs.js';
+import { topics, topicIdFor } from '../data/topics.js';
 import { labPanel, bindLab } from './labs.js';
 import { notesFor, teachingGuide } from './lessons.js';
 import { getFocus } from '../lib/planner.js';
@@ -52,6 +54,8 @@ export function home() {
     if (focus.length === 3) break;
     if (mmap.has(id) && !focus.some((w) => w.methodId === id)) focus.push({ methodId: id });
   }
+  const figure = items.find((item) => topicIdFor(qmap.get(item.id))?.startsWith('fig-'));
+  const latestNews = [...affairs].sort((a, b) => b.date.localeCompare(a.date))[0];
   const remaining = done < items.length;
   const href = remaining ? '#drill/daily' : task && !essayDone ? '#essay/' + uri(task.id) : '#review';
   const call = remaining
@@ -93,7 +97,7 @@ export function home() {
       : '<p class="empty">可以在行测方法里选择练习重点。做错题后，这里也会列出对应方法。</p>') +
     '</aside></div>' +
     section('今日进度', '<small>按本机日期更新</small>') +
-    '<div class="twocol"><div class="card"><span class="eyebrow">行测</span><h3>每日八题</h3><div class="progress"><span style="width:' +
+    '<div class="twocol"><div class="card"><span class="eyebrow">行测</span><h3>六模块综合练习</h3><div class="progress"><span style="width:' +
     Math.round((100 * done) / (items.length || 1)) +
     '%"></span></div><div class="card-foot"><span>已练 ' +
     done +
@@ -101,12 +105,21 @@ export function home() {
     items.length +
     ' 题</span>' +
     link('#drill/daily', remaining ? '进入练习 →' : '回看作答 →', 'textlink') +
-    '</div><details class="plan-list"><summary>查看排题理由</summary>' +
+    '</div>' +
+    (figure
+      ? '<div class="actions">' +
+        link('#drill/one/' + uri(figure.id), '做今天的图形推理 →', 'textlink') +
+        '</div>'
+      : '') +
+    '<details class="plan-list"><summary>查看排题理由</summary>' +
     items
       .map(
         (i) =>
           '<div class="row"><div><strong>' +
-          esc(titleOf(qmap.get(i.id).methodId)) +
+          esc(
+            topics.find((t) => t.id === topicIdFor(qmap.get(i.id)))?.title ||
+              titleOf(qmap.get(i.id).methodId),
+          ) +
           '</strong><div class="sub">' +
           esc(i.reason) +
           '</div></div><small>' +
@@ -130,7 +143,17 @@ export function home() {
         link('#essay/' + uri(task.id), essayDone ? '查看与修改 →' : '阅读材料 →', 'textlink') +
         '</div></div>'
       : '') +
-    '</div>';
+    '</div>' +
+    section('今日阅读') +
+    '<div class="twocol">' +
+    (latestNews
+      ? '<a class="card" href="#affairs"><span class="eyebrow">时政学习 · ' +
+        esc(latestNews.date) +
+        '</span><h3>' +
+        esc(latestNews.title) +
+        '</h3><p>读报道、复习考点，查看本月汇总。</p></a>'
+      : '') +
+    '<a class="card" href="#readings"><span class="eyebrow">申论精读</span><h3>从报道到论证</h3><p>读人民日报等原文，练习概括事实、提炼观点与改写。</p></a></div>';
 }
 export function methodList() {
   const sections = [...new Set(methods.map((m) => m.section))];
@@ -139,6 +162,11 @@ export function methodList() {
       '行测方法',
       methods.length + ' 张方法卡，' + questions.length + ' 道配套练习。可以按题型或老师姓名查找。',
     ) +
+    '<div class="actions">' +
+    link('#topics', '按细分考点学习', 'btn') +
+    link('#papers', '自主组卷') +
+    link('#archive', '历年试卷') +
+    '</div>' +
     focusPanel() +
     '<div class="controls"><input type="search" id="find-method" aria-label="搜索方法或老师" placeholder="搜索方法、老师或关键词"><select id="section-filter" aria-label="筛选行测模块"><option value="">全部模块</option>' +
     sections.map((s) => '<option>' + esc(s) + '</option>').join('') +

@@ -1,3 +1,4 @@
+import { formatTime } from './practice-clock.js';
 import {
   main,
   state,
@@ -146,6 +147,7 @@ function answerRow(attempt) {
     esc(titleOf(attempt.methodId)) +
     ' · 选择 ' +
     esc(choice) +
+    (Number.isFinite(attempt.elapsedMs) ? ' · 用时 ' + formatTime(attempt.elapsedMs) : '') +
     '</span></div><div class="prose">' +
     (q ? link(questionLink(q.id), shortText(q.stem, 65), 'textlink') : '历史题目（已移出题库）') +
     '</div></div></div>'

@@ -1,3 +1,7 @@
+import { diagramQuestions } from './figure-puzzles.js';
+import { topicQuestions } from './topics.js';
+import { pastQuestions } from './past-papers.js';
+import { reconstructedQuestions, grainQuestions } from './exam-material.js';
 import { questions as baseQuestions } from './xingce.js';
 import { essays as baseEssays } from './shenlun.js';
 
@@ -11,5 +15,10 @@ export const questions = [
   ...idiomLabQuestions,
   ...orderLabQuestions,
   ...extraQuestions,
+  ...diagramQuestions,
+  ...topicQuestions,
+  ...pastQuestions,
+  ...reconstructedQuestions,
+  ...grainQuestions,
 ];
 export const essays = [...baseEssays, ...extraEssays];
