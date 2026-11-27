@@ -1,3 +1,4 @@
+import { directSet } from './direct-bank.js';
 import { figureStem, figureChoice } from './figures.js';
 import { topics, topicIdFor } from '../data/topics.js';
 import { originLabel } from './specialties.js';
@@ -33,7 +34,14 @@ export function drill(mode, id) {
     title = '行测练习',
     returnTo = '#today',
     viewOnly = false;
-  if (mode === 'topic' && topics.some((t) => t.id === id)) {
+  if (mode === 'direct') {
+    title = '直接刷题';
+    returnTo = '#direct/' + uri(id || 'all');
+    items = directSet(id)
+      .sort((a, b) => Number(attempted.has(a.id)) - Number(attempted.has(b.id)))
+      .slice(0, 10)
+      .map((question) => ({ question, reason: originLabel(question) }));
+  } else if (mode === 'topic' && topics.some((t) => t.id === id)) {
     title = topics.find((t) => t.id === id).title;
     returnTo = '#topic/' + uri(id);
     items = questions
@@ -113,11 +121,7 @@ export function drill(mode, id) {
     const methodHref = topic ? '#topic/' + uri(topic.id) : '#method/' + uri(q.methodId);
     const other = questions
       .filter((x) => x.methodId === q.methodId && x.id !== q.id)
-      .sort(
-        (a, b) =>
-          Number(state.attempts.some((v) => v.questionId === a.id)) -
-          Number(state.attempts.some((v) => v.questionId === b.id)),
-      )[0];
+      .sort((a, b) => Number(attempted.has(a.id)) - Number(attempted.has(b.id)))[0];
     const total = mode === 'daily' ? progress.items.length : items.length;
     const position = index + 1 + (mode === 'daily' && !viewOnly ? progress.done : 0);
     const options = q.options
@@ -242,6 +246,7 @@ export function drill(mode, id) {
       totalMs += elapsedMs;
       locked = true;
       if (selected === q.answer) score++;
+      attempted.add(q.id);
       recordAttempt(state, {
         questionId: q.id,
         methodId: q.methodId,

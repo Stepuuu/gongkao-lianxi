@@ -1,6 +1,9 @@
 import { createServer } from 'node:http';
 import { readFile, realpath } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
+import { createRequire } from 'node:module';
+import { handleDeck, readDeckConfig } from './server/deck.js';
+import { essays } from './data/catalog.js';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { handleReview, readReviewConfig, sendJson } from './server/review.js';
 
@@ -12,7 +15,12 @@ const contentTypes = {
   json: 'application/json',
 };
 
-async function serveStatic(req, res, config) {
+const require = createRequire(import.meta.url);
+const samples = new Set(
+  essays.filter((task) => task.type === '文章写作').map((task) => '/examples/' + task.id + '.pptx'),
+);
+contentTypes.pptx = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+async function serveStatic(req, res, config, deckConfig) {
   if (!['GET', 'HEAD'].includes(req.method)) {
     res.setHeader('Allow', 'GET, HEAD');
     return sendJson(res, 405, { error: '此资源仅支持读取。' });
@@ -21,20 +29,32 @@ async function serveStatic(req, res, config) {
   const file = pathname === '/' ? '/index.html' : pathname;
   const isPageAsset = ['/index.html', '/styles.css', '/app.js'].includes(file);
   const isModuleAsset = /^\/(data|lib|ui)\/(?:[\w-]+\/)*[\w-]+\.(?:js|css|json)$/.test(file);
-  if (!isPageAsset && !isModuleAsset) return sendJson(res, 404, { error: '资源不存在。' });
-  const filename = resolve(root, '.' + file);
+  const isPdfAsset = /^\/pdf\/(pdf(?:\.worker)?\.min\.mjs|cmaps\/[\w-]+\.bcmap)$/.test(file);
+  const isPptxRuntime = file === '/vendor/pptxgen.bundle.js';
+  if (!isPageAsset && !isModuleAsset && !isPdfAsset && !isPptxRuntime && !samples.has(file))
+    return sendJson(res, 404, { error: '资源不存在。' });
+  const filename = isPptxRuntime
+    ? resolve(dirname(require.resolve('pptxgenjs')), 'pptxgen.bundle.js')
+    : resolve(root, samples.has(file) || isPdfAsset ? 'docs' : '.', '.' + file);
   try {
     if ((await realpath(filename)) !== filename) return sendJson(res, 404, { error: '资源不存在。' });
     let contents = await readFile(filename);
-    if (config && file === '/index.html') {
-      contents = Buffer.from(
-        contents
-          .toString('utf8')
-          .replace('</head>', '  <meta name="review-service" content="./api/review">\n</head>'),
-      );
+    if (file === '/index.html') {
+      const tags = [
+        '<meta name="pptx-library" content="./vendor/pptxgen.bundle.js">',
+        config ? '<meta name="review-service" content="./api/review">' : '',
+        deckConfig ? '<meta name="deck-service" content="./api/deck">' : '',
+      ]
+        .filter(Boolean)
+        .join('\n');
+      contents = Buffer.from(contents.toString('utf8').replace('</head>', tags + '\n</head>'));
     }
     res.writeHead(200, {
-      'Content-Type': contentTypes[file.split('.').at(-1)] + '; charset=utf-8',
+      'Content-Type': isPdfAsset
+        ? file.endsWith('.mjs')
+          ? 'text/javascript; charset=utf-8'
+          : 'application/octet-stream'
+        : contentTypes[file.split('.').at(-1)] + '; charset=utf-8',
       'Content-Length': contents.length,
       'Cache-Control': 'no-cache',
     });
@@ -45,13 +65,21 @@ async function serveStatic(req, res, config) {
   }
 }
 
-export function createAppServer({ env = process.env, timeoutMs = 30_000 } = {}) {
+export function createAppServer({
+  env = process.env,
+  timeoutMs,
+  deckTimeoutMs = timeoutMs ?? 90_000,
+} = {}) {
   const config = readReviewConfig(env);
+  const deckConfig = readDeckConfig(env);
   return createServer({ requestTimeout: 15_000, headersTimeout: 10_000 }, async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     try {
-      if (req.url.split('?')[0] === '/api/review') await handleReview(req, res, config, timeoutMs);
-      else await serveStatic(req, res, config);
+      if (req.url.split('?')[0] === '/api/review')
+        await handleReview(req, res, config, timeoutMs ?? 90_000);
+      else if (req.url.split('?')[0] === '/api/deck')
+        await handleDeck(req, res, deckConfig, deckTimeoutMs);
+      else await serveStatic(req, res, config, deckConfig);
     } catch {
       if (!res.headersSent) sendJson(res, 500, { error: '暂时无法完成请求。' });
       else res.end();

@@ -1,0 +1,131 @@
+import { topics, topicIdFor } from '../data/topics.js';
+import { main, questions, heading, link, uri, esc } from './core.js';
+const topicMap = new Map(topics.map((t) => [t.id, t]));
+const sources = {
+  all: '全部直接题',
+  past: '可追溯历年题（含改述）',
+  licensed: '开放题库 · 公考推理',
+  'official-sample': '官方大纲例题',
+  original: '项目原创',
+};
+const sourceOf = (q) => q.origin || 'original';
+export function directSet(key) {
+  const [origin = 'all', section = '', topic = ''] = String(key || 'all').split('~');
+  const matches = questions.filter((q) => {
+    const t = topicMap.get(topicIdFor(q));
+    return (
+      (origin === 'all' || sourceOf(q) === origin) &&
+      (!section || t?.section === section) &&
+      (!topic || t?.id === topic)
+    );
+  });
+  if (origin !== 'all') return matches;
+  const buckets = new Map();
+  for (const q of matches) {
+    const k = sourceOf(q) + '/' + (topicMap.get(topicIdFor(q))?.section || '');
+    if (!buckets.has(k)) buckets.set(k, []);
+    buckets.get(k).push(q);
+  }
+  const rank = { past: 0, licensed: 1, 'official-sample': 2, original: 3 };
+  const queues = [...buckets.values()].sort((a, b) => rank[sourceOf(a[0])] - rank[sourceOf(b[0])]);
+  const out = [];
+  for (let i = 0; out.length < matches.length; i++)
+    for (const group of queues) if (i < group.length) out.push(group[i]);
+  return out;
+}
+export function directPage(key) {
+  const [origin = 'all', section = '', topic = ''] = String(key || 'all').split('~');
+  const pool = directSet(key);
+  let page = 0;
+  const option = (v, n, selected) =>
+    '<option value="' + esc(v) + '"' + (v === selected ? ' selected' : '') + '>' + esc(n) + '</option>';
+  main.innerHTML =
+    heading('直接刷题', '题干和四个选项均在网页内。选择答案后可立即判分，错题会进入复习计划。') +
+    '<div class="controls"><label>题源 <select id="direct-origin" class="select">' +
+    Object.entries(sources)
+      .map(([v, n]) => option(v, n, origin))
+      .join('') +
+    '</select></label><label>模块 <select class="select" id="direct-section">' +
+    option('', '全部模块', section) +
+    [...new Set(topics.map((t) => t.section))].map((s) => option(s, s, section)).join('') +
+    '</select></label><label>小类 <select class="select" id="direct-topic">' +
+    option('', '全部小类', topic) +
+    topics
+      .filter((t) => !section || t.section === section)
+      .map((t) => option(t.id, t.title, topic))
+      .join('') +
+    '</select></label></div>' +
+    '<div class="inline"><strong>' +
+    pool.length +
+    ' 道</strong>' +
+    (pool.length
+      ? link(
+          '#drill/direct/' + uri(key || 'all'),
+          '开始一组 · ' + Math.min(pool.length, 10) + ' 题',
+          'btn',
+        )
+      : '') +
+    link('#pastbank', '按年份、地区做原卷题') +
+    '</div>' +
+    '<details class="panel previous"><summary>题库来源与许可</summary><p class="prose">历年题标注年份、卷别与来源；改述题保留考查关系，题目说明中注明改写。Hanmeng Liu 等编制的 LogiQA 2.0 中文数据包含公考与练习题，未逐题标注原考年份和地区。题库提供答案键，缺少原解析的条目会注明。</p><p><a target="_blank" rel="noopener" href="https://github.com/csitfun/LogiQA2.0_Chinese">LogiQA 2.0 中文作者仓库</a> · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a></p></details><div class="panel previous" id="direct-items"></div>';
+  function draw() {
+    const start = page * 18,
+      qs = pool.slice(start, start + 18),
+      el = main.querySelector('#direct-items');
+    el.innerHTML =
+      qs
+        .map(
+          (q, i) =>
+            '<a class="row" href="#drill/one/' +
+            uri(q.id) +
+            '"><div><span class="eyebrow">' +
+            (start + i + 1) +
+            ' · ' +
+            esc(topicMap.get(topicIdFor(q))?.title) +
+            ' · ' +
+            esc(sources[sourceOf(q)]) +
+            '</span><strong>' +
+            esc(q.stem.slice(0, 80)) +
+            (q.stem.length > 80 ? '…' : '') +
+            '</strong></div><span>→</span></a>',
+        )
+        .join('') +
+      (pool.length
+        ? '<div class="actions"><button class="outline" id="direct-prev" ' +
+          (page ? '' : 'disabled') +
+          '>上一页</button><span>' +
+          (page + 1) +
+          ' / ' +
+          Math.ceil(pool.length / 18) +
+          '</span><button class="outline" id="direct-next" ' +
+          (start + 18 >= pool.length ? 'disabled' : '') +
+          '>下一页</button></div>'
+        : '<p>当前组合暂无题目，可切换模块或题源。</p>');
+    const prev = el.querySelector('#direct-prev'),
+      next = el.querySelector('#direct-next');
+    if (prev)
+      prev.onclick = () => {
+        page--;
+        draw();
+        el.scrollIntoView();
+      };
+    if (next)
+      next.onclick = () => {
+        page++;
+        draw();
+        el.scrollIntoView();
+      };
+  }
+  const o = main.querySelector('#direct-origin'),
+    s = main.querySelector('#direct-section'),
+    t = main.querySelector('#direct-topic');
+  function change() {
+    location.hash = '#direct/' + uri([o.value, s.value, t.value].join('~'));
+  }
+  o.onchange = t.onchange = change;
+  s.onchange = () => {
+    t.value = '';
+    change();
+  };
+  draw();
+}

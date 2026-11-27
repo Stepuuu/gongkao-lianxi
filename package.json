@@ -10,10 +10,16 @@
   "scripts": {
     "build:pages": "node scripts/build-pages.mjs",
     "start": "node server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "start:yjiao": "node scripts/start-yjiao.mjs",
+    "examples:yjiao": "node scripts/make-essay-decks.mjs"
   },
   "license": "MIT",
   "devDependencies": {
     "esbuild": "0.28.2"
+  },
+  "dependencies": {
+    "pdfjs-dist": "4.10.38",
+    "pptxgenjs": "4.0.1"
   }
 }

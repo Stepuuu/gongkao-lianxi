@@ -1,3 +1,6 @@
+import { openBankQuestions } from './open-bank.js';
+import { directPastQuestions } from './direct-past.js';
+import { jiangsuMath } from './jiangsu-math.js';
 import { diagramQuestions } from './figure-puzzles.js';
 import { topicQuestions } from './topics.js';
 import { pastQuestions } from './past-papers.js';
@@ -20,5 +23,8 @@ export const questions = [
   ...pastQuestions,
   ...reconstructedQuestions,
   ...grainQuestions,
+  ...jiangsuMath,
+  ...directPastQuestions,
+  ...openBankQuestions,
 ];
 export const essays = [...baseEssays, ...extraEssays];

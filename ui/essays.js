@@ -1,3 +1,4 @@
+import { validateScoredReview } from '../lib/api-review.js';
 import { shenlunSources } from '../data/shenlun.js';
 import { countWords, gradeEssay, wordCountNote } from '../lib/grader.js';
 import { recordEssay } from '../lib/planner.js';
@@ -20,7 +21,8 @@ import {
 } from './core.js';
 
 const inputLimit = 6000;
-const transitNotice = '本机服务会将这一版答卷连同题目、材料和参考答案发送至配置的模型服务商。';
+const transitNotice =
+  '确认后，本机服务会把所选版本的答卷、题目材料及参考答案发送到已配置的模型服务商，用于 API 评分、判断与评价。';
 const attemptsFor = (id) => state.essayAttempts.filter((attempt) => attempt.essayId === id);
 const textList = (values) =>
   '<ul class="prose">' + values.map((value) => '<li>' + esc(value) + '</li>').join('') + '</ul>';
@@ -59,6 +61,9 @@ export function essayList() {
       '申论练笔',
       essays.length + ' 道材料题，涵盖 ' + types.length + ' 种题型。写完一版后，可以逐条对照材料修改。',
     ) +
+    '<div class="actions">' +
+    link('#decks', '作文 AI 讲解 PPT', 'btn') +
+    '</div>' +
     '<div class="controls"><input type="search" id="essay-search" aria-label="搜索申论题目" placeholder="搜索题目或设问"><select id="essay-type" aria-label="筛选申论题型"><option value="">全部题型</option>' +
     types.map((type) => '<option>' + esc(type) + '</option>').join('') +
     '</select></div><div class="cards" id="essay-cards"></div>' +
@@ -167,7 +172,8 @@ function comparison(history, selected) {
     '<details class="previous"><summary>与上一版对照' +
     (delta === null
       ? ''
-      : ' · 估分' + (delta === 0 ? '持平' : (delta > 0 ? '增加 ' : '减少 ') + Math.abs(delta) + ' 分')) +
+      : ' · 估分' +
+        (delta === 0 ? '持平' : (delta > 0 ? '增加 ' : '减少 ') + Math.abs(delta) + ' 分')) +
     '</summary><div class="twocol">' +
     [original, current]
       .map(
@@ -198,8 +204,11 @@ function reviewEndpoint() {
   }
 }
 
-function validReview(review, answer) {
+function validLegacyReview(review, answer) {
   return (
+    review?.version === undefined &&
+    review?.score === undefined &&
+    review?.dimensions === undefined &&
     typeof review?.summary === 'string' &&
     review.summary.trim() &&
     Array.isArray(review.revisions) &&
@@ -216,7 +225,7 @@ function validReview(review, answer) {
   );
 }
 
-function semanticResult(review) {
+function legacyResult(review) {
   return (
     '<p class="prose">' +
     esc(review.summary) +
@@ -237,33 +246,116 @@ function semanticResult(review) {
   );
 }
 
+function apiResult(review, version) {
+  const dimensions = review.dimensions
+    .map(
+      (d) =>
+        '<div class="point"><div class="inline between"><strong>' +
+        esc(d.label) +
+        '</strong><b>' +
+        d.score +
+        ' / ' +
+        d.maxScore +
+        ' 分</b></div><p><b>评分依据</b>　' +
+        esc(d.criterion) +
+        '</p><p><b>判定</b>　' +
+        esc(d.judgment) +
+        '</p>' +
+        (d.quote
+          ? '<b>你的答句</b><blockquote>' + esc(d.quote) + '</blockquote>'
+          : '<p class="sub">本版答卷未提供可支持此项的原句。</p>') +
+        (d.materials.length ? '<p class="sub">对照材料 ' + d.materials.join('、') + '</p>' : '') +
+        '</div>',
+    )
+    .join('');
+  const revisions = review.revisions
+    .map(
+      (r) =>
+        '<div class="point"><b>你的答句</b><blockquote>' +
+        esc(r.quote) +
+        '</blockquote><p><b>材料 ' +
+        r.material +
+        ' · 修改理由</b>　' +
+        esc(r.advice) +
+        '</p><p><b>改写示例</b>　' +
+        esc(r.rewrite) +
+        '</p></div>',
+    )
+    .join('');
+  return (
+    '<div class="inline between"><h3>API 评分 · 第 ' +
+    version +
+    ' 版</h3><strong>' +
+    review.score +
+    ' / ' +
+    review.maxScore +
+    ' 分</strong></div><p class="sub">模型练习参考分，按本题四项分值合计。</p><p class="prose"><b>总体判定</b>　' +
+    esc(review.verdict) +
+    '</p><p class="prose">' +
+    esc(review.summary) +
+    '</p>' +
+    dimensions +
+    (revisions
+      ? '<h3>逐句修改</h3>' + revisions
+      : '<p class="sub">本次评阅没有列出需要逐句修改的地方。</p>') +
+    (review.missing.length
+      ? '<h3>待补要点</h3>' +
+        textList(review.missing.map((m) => '材料 ' + m.material + ' · ' + m.point))
+      : '<p class="sub">本次评阅未列出额外的待补要点。</p>')
+  );
+}
+function storedScore(review, task, answer) {
+  if (review?.version !== 2) return null;
+  try {
+    return validateScoredReview(review, task, answer);
+  } catch {
+    return null;
+  }
+}
 const pendingReviews = new WeakMap();
 function semanticFeedback(container, task, entry, version) {
   const url = reviewEndpoint();
-  if (validReview(entry.semanticReview, entry.text)) {
-    container.innerHTML =
-      '<h3>语义批注 · 第 ' + version + ' 版</h3>' + semanticResult(entry.semanticReview);
+  const previous = validLegacyReview(entry.semanticReview, entry.text)
+    ? entry.semanticReview
+    : entry.legacySemanticReview;
+  const legacy = validLegacyReview(previous, entry.text)
+    ? '<details class="previous"><summary>查看旧版语义批注</summary>' +
+      legacyResult(previous) +
+      '</details>'
+    : '';
+  const scored = storedScore(entry.semanticReview, task, entry.text);
+  if (scored) {
+    container.innerHTML = apiResult(scored, version) + legacy;
     return;
   }
-  if (!url || entry.text.length > inputLimit) return;
+  if (!url || entry.text.length > inputLimit) {
+    container.innerHTML =
+      '<h3>API 评分与评价</h3><p class="sub">' +
+      (!url
+        ? '本机配置模型服务后，可在这里获取本版的分项得分和逐句评价。'
+        : '本版超出 6000 字符的 API 批改限制。') +
+      '</p>' +
+      legacy;
+    return;
+  }
   container.innerHTML =
-    '<h3>语义批改</h3><p class="sub">' +
+    '<h3>API 评分与评价</h3><p class="sub">' +
     transitNotice +
-    '</p><button type="button" class="outline">请求第 ' +
+    '</p><div class="actions"><button type="button" class="outline">请求第 ' +
     version +
-    ' 版语义批改</button><p class="sub" role="status"></p>';
+    ' 版 API 评分</button></div><p class="sub" role="status"></p>' +
+    legacy;
   const button = container.querySelector('button');
   const status = container.querySelector('[role=status]');
   async function showPending(request) {
     button.disabled = true;
-    status.textContent = '正在批阅这一版答卷…';
+    status.textContent = '模型正在分项评阅，服务端将核对引文并汇总分数…';
     try {
       const result = await request;
-      if (container.isConnected)
-        container.innerHTML = '<h3>语义批注 · 第 ' + version + ' 版</h3>' + semanticResult(result);
+      if (container.isConnected) container.innerHTML = apiResult(result, version) + legacy;
     } catch {
       if (container.isConnected) {
-        status.textContent = '此次语义批改未完成，可以重试。';
+        status.textContent = '此次 API 评分未完成，没有生成 API 分数。可以重试。';
         button.disabled = false;
       }
     }
@@ -273,7 +365,7 @@ function semanticFeedback(container, task, entry, version) {
   button.onclick = () => {
     if (
       button.disabled ||
-      !window.confirm(transitNotice + '\n发送第 ' + version + ' 版答卷并请求语义批改？')
+      !window.confirm(transitNotice + '\n发送第 ' + version + ' 版答卷并请求评分？')
     )
       return;
     const request = (async () => {
@@ -284,13 +376,16 @@ function semanticFeedback(container, task, entry, version) {
         body: JSON.stringify({ taskId: task.id, text: entry.text }),
       });
       if (!response.ok) throw new Error('请求失败');
-      const review = await response.json();
-      if (!validReview(review, entry.text)) throw new Error('批注格式无效');
-      if (state.essayAttempts.includes(entry)) {
-        entry.semanticReview = review;
+      const result = storedScore(await response.json(), task, entry.text);
+      if (!result) throw new Error('评分格式无效');
+      const saved = attemptsFor(task.id)[version - 1];
+      if (saved?.text === entry.text && saved.day === entry.day) {
+        if (validLegacyReview(saved.semanticReview, saved.text))
+          saved.legacySemanticReview = saved.semanticReview;
+        saved.semanticReview = result;
         persist();
       }
-      return review;
+      return result;
     })().finally(() => pendingReviews.delete(entry));
     pendingReviews.set(entry, request);
     showPending(request);
@@ -305,6 +400,9 @@ export function essayDetail(id) {
   const latest = () => history.at(-1);
   main.innerHTML =
     back('#essays', '申论练笔') +
+    '<div>' +
+    link('#decks/' + uri(id), '本题讲解 PPT →', 'textlink') +
+    '</div>' +
     heading(task.title, task.prompt) +
     '<div class="essay-grid"><section class="panel materials"><span class="eyebrow" id="essay-meta"></span><h2>给定材料</h2>' +
     task.materials
@@ -360,13 +458,14 @@ export function essayDetail(id) {
       submittedGrade ?? (entry.text.length <= inputLimit ? gradeEssay(task, entry.text) : null);
     feedback.innerHTML =
       section('答卷批阅', '<small>第 ' + (index + 1) + ' 版 · ' + esc(entry.day) + '</small>') +
-      '<div class="stack"><div class="panel">' +
+      '<div class="stack">' +
       priorVersions(history, index) +
+      '<div id="essay-semantic"></div><div class="panel">' +
       (grade
         ? localFeedback(grade)
         : '<p class="sub">此历史答卷超过当前批改长度限制，可展开全文查看。</p>') +
       comparison(history, index) +
-      '</div><div id="essay-semantic"></div></div>';
+      '</div></div>';
     const select = feedback.querySelector('#essay-version');
     if (select)
       select.onchange = () => {

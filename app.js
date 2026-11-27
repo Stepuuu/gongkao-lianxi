@@ -1,3 +1,6 @@
+import { directPage } from './ui/direct-bank.js';
+import { regionalPage } from './ui/regional-bank.js';
+import { deckPage } from './ui/decks.js';
 import { sourcePractice } from './ui/source-practice.js';
 import { readingsPage } from './ui/readings.js';
 import { affairsPage } from './ui/affairs.js';
@@ -45,6 +48,9 @@ function render(moveFocus = false) {
   const nav =
     {
       source: 'archive',
+      pastbank: 'archive',
+      direct: 'topics',
+      decks: 'essays',
       method: 'topics',
       methods: 'topics',
       topic: 'topics',
@@ -61,6 +67,9 @@ function render(moveFocus = false) {
   else if (page === 'topics') specialtyList();
   else if (page === 'topic') specialty(value);
   else if (page === 'source') sourcePractice(value);
+  else if (page === 'direct') directPage(value);
+  else if (page === 'pastbank') regionalPage(value);
+  else if (page === 'decks') deckPage(value);
   else if (page === 'archive') archivePage();
   else if (page === 'papers') paperPage();
   else if (page === 'readings') readingsPage();

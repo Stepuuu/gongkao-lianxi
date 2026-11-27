@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFile, readdir, mkdir, writeFile } from 'node:fs/promises';
+import { readFile, readdir, mkdir, writeFile, cp, copyFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -65,6 +65,15 @@ async function buildPages() {
     .replace('</body>', () => '<script>' + js + '</script>\n</body>');
   await mkdir(resolve(root, 'docs'), { recursive: true });
   await writeFile(resolve(root, 'docs/index.html'), html);
+  const pdf = resolve(root, 'node_modules/pdfjs-dist'),
+    dest = resolve(root, 'docs/pdf');
+  await mkdir(dest, { recursive: true });
+  for (const name of ['pdf.min.mjs', 'pdf.worker.min.mjs'])
+    await copyFile(resolve(pdf, 'build', name), resolve(dest, name));
+  await cp(resolve(pdf, 'cmaps'), resolve(dest, 'cmaps'), { recursive: true });
+  await copyFile(resolve(pdf, 'LICENSE'), resolve(dest, 'LICENSE'));
+  const fontsLicense=resolve(dest,'cmaps/LICENSE');
+  await writeFile(fontsLicense,(await readFile(fontsLicense,'utf8')).replace(/[ \t]+$/gm,''));
   console.log('生成 docs/index.html，' + Math.round(Buffer.byteLength(html) / 1024) + ' KiB');
 }
 

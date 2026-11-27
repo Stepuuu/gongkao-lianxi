@@ -1,10 +1,12 @@
+import { regionalPapers } from '../data/regional-papers.js';
 import { sourceListPanel } from './source-practice.js';
 import { topics, topicIdFor } from '../data/topics.js';
-import { pastPapers } from '../data/past-papers.js';
+import { pastPapers as originalPapers } from '../data/past-papers.js';
 import { main, questions, esc, uri, heading, back, link, sourceList } from './core.js';
 
 const sections = ['言语理解', '判断推理', '数量关系', '资料分析', '常识判断', '政治理论'];
 export function originLabel(q) {
+  if (q.origin === 'licensed') return 'LogiQA 中文开放题库';
   return q.origin === 'past'
     ? q.adapted
       ? '历年真题改述'
@@ -91,9 +93,16 @@ export function specialty(id) {
     '</div>';
 }
 export function archivePage() {
+  const pastPapers = [...regionalPapers, ...originalPapers];
+  const regionOf = (p) =>
+    p.region || { 浙江省考: '浙江', 上海市考: '上海', 国考: '国考' }[p.exam] || p.exam;
   const pastQuestions = questions.filter((q) => q.origin === 'past' || q.origin === 'official-sample');
   main.innerHTML =
     heading('历年试卷', '打开原发布方提供的试卷文件，可在阅读器中下载保存。来源和版本见每份试卷说明。') +
+    '<div class="actions">' +
+    link('#direct', '直接刷题 · 题干和选项在本页', 'btn') +
+    link('#pastbank', '各地真题 · 按原卷连续作答') +
+    '</div>' +
     '<details class="previous"><summary>对照原卷练言语真题</summary>' +
     sourceListPanel() +
     '</details>' +
@@ -102,13 +111,20 @@ export function archivePage() {
       .sort((a, b) => b - a)
       .map((y) => '<option>' + y + '</option>')
       .join('') +
-    '</select></div>' +
+    '</select><label for="archive-region">地区</label><select id="archive-region"><option value="">全部地区</option>' +
+    [...new Set(pastPapers.map(regionOf))]
+      .sort((a, b) => a.localeCompare(b, 'zh'))
+      .map((r) => '<option>' + esc(r) + '</option>')
+      .join('') +
+    '</select></div><p class="sub" id="archive-count" role="status"></p>' +
     '<div class="stack">' +
     pastPapers
       .map(
         (p) =>
           '<article class="panel" data-archive-year="' +
           esc(p.year) +
+          '" data-archive-region="' +
+          esc(regionOf(p)) +
           '"><span class="eyebrow">' +
           esc(p.year) +
           ' · ' +
@@ -146,8 +162,18 @@ export function archivePage() {
         '</div>'
       : '');
   const year = main.querySelector('#archive-year');
-  year.onchange = () =>
+  const region = main.querySelector('#archive-region');
+  function redraw() {
+    let count = 0;
     main.querySelectorAll('[data-archive-year]').forEach((article) => {
-      article.hidden = Boolean(year.value && article.dataset.archiveYear !== year.value);
+      article.hidden = Boolean(
+        (year.value && article.dataset.archiveYear !== year.value) ||
+          (region.value && article.dataset.archiveRegion !== region.value),
+      );
+      if (!article.hidden) count++;
     });
+    main.querySelector('#archive-count').textContent = count + ' 个分卷下载入口';
+  }
+  year.onchange = region.onchange = redraw;
+  redraw();
 }

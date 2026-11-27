@@ -144,6 +144,11 @@ export function home() {
         '</div></div>'
       : '') +
     '</div>' +
+    '<div class="actions">' +
+    link('#direct', '直接刷题', 'btn') +
+    link('#pastbank', '各地真题 · 按卷作答') +
+    link('#decks', '作文讲解 PPT') +
+    '</div>' +
     section('今日阅读') +
     '<div class="twocol">' +
     (latestNews

@@ -66,3 +66,7 @@ npm test
 新行测题请提供有效的 `topicId`（见 `data/topics.js`），或在该文件逐题登记旧题号。题库覆盖测试会检查题号唯一、细类可练及每日的图形题与六模块覆盖。对照外部原卷的言语题另存于 `data/verbal-past.js`，引文指向题目及答案所在的 PDF 物理页码。
 
 时政内容以报道的发布日期归档。手工精读和自动提取共用 `data/affairs.js`；更新器按链接和标题去重，保留已有解读。可运行 `node scripts/update-affairs.mjs` 联网更新，或使用 `node scripts/update-affairs.mjs --rss-only` 从当前快照重建订阅源。之后重新构建单文件版并运行测试。
+
+各地对卷题按原发布方的 PDF 物理页码（含封面、目录）定位。没有可靠答案时只登记到下载区。自带题与对卷索引可以对应同一原题，两区分别统计，避免把分卷总数或题位总数当作互不重复的独立题数。
+
+生成新的公开作文示范前，运行 `npm ci`。个人机器配置好 yjiao 后，`npm run examples:yjiao` 只填充缺少的文件；`npm run examples:yjiao -- sl-09 --refresh` 可重新生成指定示范。脚本仅使用项目材料与参考答案，不读取浏览器里的草稿。发布前在 PowerPoint 或兼容软件中检查中文显示及分页。
