@@ -55,7 +55,10 @@ export function essayList() {
   const today = planToday().essayId;
   const types = [...new Set(essays.map((task) => task.type))];
   main.innerHTML =
-    heading('申论练笔', '读材料，写一版，再对照材料依据修改。') +
+    heading(
+      '申论练笔',
+      essays.length + ' 道材料题，涵盖 ' + types.length + ' 种题型。写完一版后，可以逐条对照材料修改。',
+    ) +
     '<div class="controls"><input type="search" id="essay-search" aria-label="搜索申论题目" placeholder="搜索题目或设问"><select id="essay-type" aria-label="筛选申论题型"><option value="">全部题型</option>' +
     types.map((type) => '<option>' + esc(type) + '</option>').join('') +
     '</select></div><div class="cards" id="essay-cards"></div>' +
@@ -365,7 +368,11 @@ export function essayDetail(id) {
       comparison(history, index) +
       '</div><div id="essay-semantic"></div></div>';
     const select = feedback.querySelector('#essay-version');
-    if (select) select.onchange = () => showVersion(Number(select.value));
+    if (select)
+      select.onchange = () => {
+        showVersion(Number(select.value));
+        feedback.querySelector('#essay-version').focus({ preventScroll: true });
+      };
     const semantic = feedback.querySelector('#essay-semantic');
     semanticFeedback(semantic, task, entry, index + 1);
     if (semantic.childElementCount) semantic.className = 'panel';

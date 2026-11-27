@@ -16,6 +16,7 @@ import {
   link,
   back,
   persist,
+  sourceList,
   scrollToContent,
 } from './core.js';
 import { recordAttempt } from '../lib/planner.js';
@@ -156,11 +157,13 @@ export function drill(mode, id) {
       options +
       '</div>' +
       (locked
-        ? '<div class="feedback" aria-live="polite"><h3>' +
+        ? '<div class="feedback" role="region" aria-label="本题解析" tabindex="-1"><h3>' +
           (correct ? '回答正确' : '正确答案 ' + labels[q.answer]) +
           '</h3><p>' +
           esc(q.explanation) +
-          '</p><div class="actions">' +
+          '</p>' +
+          (q.sourceUrl ? sourceList([{ title: q.sourceTitle || '核对原文', url: q.sourceUrl }]) : '') +
+          '<div class="actions">' +
           link(methodHref, '回看解题方法', 'textlink') +
           (!correct && other ? link('#drill/one/' + uri(other.id), '换一道同法题', 'textlink') : '') +
           '</div></div>'
@@ -208,8 +211,9 @@ export function drill(mode, id) {
       });
       persist();
       render();
-      main.querySelector('#quiz-submit')?.focus({ preventScroll: true });
-      main.querySelector('.feedback')?.scrollIntoView({ block: 'nearest' });
+      const feedback = main.querySelector('.feedback');
+      feedback.focus({ preventScroll: true });
+      feedback.scrollIntoView({ block: 'start' });
     };
   }
   render();

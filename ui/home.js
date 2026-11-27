@@ -135,7 +135,10 @@ export function home() {
 export function methodList() {
   const sections = [...new Set(methods.map((m) => m.section))];
   main.innerHTML =
-    heading('行测方法', '按方法学，再用同类题检验。每张方法卡都附有操作步骤、易错点和配套练习。') +
+    heading(
+      '行测方法',
+      methods.length + ' 张方法卡，' + questions.length + ' 道配套练习。可以按题型或老师姓名查找。',
+    ) +
     focusPanel() +
     '<div class="controls"><input type="search" id="find-method" aria-label="搜索方法或老师" placeholder="搜索方法、老师或关键词"><select id="section-filter" aria-label="筛选行测模块"><option value="">全部模块</option>' +
     sections.map((s) => '<option>' + esc(s) + '</option>').join('') +
