@@ -1,4 +1,4 @@
-import { directSet } from './direct-bank.js';
+import { directSession } from './direct-bank.js';
 import { figureStem, figureChoice } from './figures.js';
 import { topics, topicIdFor } from '../data/topics.js';
 import { originLabel } from './specialties.js';
@@ -21,7 +21,7 @@ import {
   link,
   back,
   persist,
-  sourceList,
+  questionSources,
   scrollToContent,
 } from './core.js';
 import { recordAttempt } from '../lib/planner.js';
@@ -37,10 +37,10 @@ export function drill(mode, id) {
   if (mode === 'direct') {
     title = '直接刷题';
     returnTo = '#direct/' + uri(id || 'all');
-    items = directSet(id)
-      .sort((a, b) => Number(attempted.has(a.id)) - Number(attempted.has(b.id)))
-      .slice(0, 10)
-      .map((question) => ({ question, reason: originLabel(question) }));
+    items = directSession(id, state.attempts).map((question) => ({
+      question,
+      reason: originLabel(question),
+    }));
   } else if (mode === 'topic' && topics.some((t) => t.id === id)) {
     title = topics.find((t) => t.id === id).title;
     returnTo = '#topic/' + uri(id);
@@ -196,7 +196,7 @@ export function drill(mode, id) {
           (overnight && !viewOnly
             ? '<p class="sub">本题计入原计划，学习记录按实际提交日期保存。</p>'
             : '') +
-          (q.sourceUrl ? sourceList([{ title: q.sourceTitle || '核对原文', url: q.sourceUrl }]) : '') +
+          questionSources(q) +
           '<div class="actions">' +
           link(methodHref, '回看解题方法', 'textlink') +
           (!correct && other ? link('#drill/one/' + uri(other.id), '换一道同法题', 'textlink') : '') +

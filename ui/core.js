@@ -110,6 +110,18 @@ export function sourceList(sources = []) {
     )
     .join('');
 }
+export function questionSources(q) {
+  const entries = [];
+  if (q.sourceUrl)
+    entries.push({
+      title: q.sourceTitle || '查看来源',
+      url: q.sourceUrl,
+      note: q.optionNote && !q.sourceTitle?.includes(q.optionNote) ? q.optionNote : '',
+    });
+  if (q.keyUrl && q.keyUrl !== q.sourceUrl)
+    entries.push({ title: q.keyTitle || '核对参考解析（请按选项内容对照）', url: q.keyUrl });
+  return sourceList(entries);
+}
 let noticeTimer;
 export function notify(message) {
   document.querySelector('#notice').textContent = message;

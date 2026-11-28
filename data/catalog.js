@@ -1,3 +1,13 @@
+import { knowledgePrimaryPlus } from './knowledge-primary-plus.js';
+import { statsOfficialPlus } from './stats-official-plus.js';
+import { statsRealSecond } from './stats-real-second.js';
+import { statsRealPlus } from './stats-real-plus.js';
+import { politicsPrimaryPlus } from './politics-primary-plus.js';
+import { quantReal2022 } from './quant-real-2022.js';
+import { quantMethodsPlus } from './quant-methods-plus.js';
+import { quantRealPlus } from './quant-real-plus.js';
+import { knowledgeRealPlus } from './knowledge-real-plus.js';
+import { politicsRealPlus } from './politics-real-plus.js';
 import { openBankQuestions } from './open-bank.js';
 import { directPastQuestions } from './direct-past.js';
 import { jiangsuMath } from './jiangsu-math.js';
@@ -26,5 +36,15 @@ export const questions = [
   ...jiangsuMath,
   ...directPastQuestions,
   ...openBankQuestions,
+  ...statsRealPlus,
+  ...statsOfficialPlus,
+  ...statsRealSecond,
+  ...politicsPrimaryPlus,
+  ...quantMethodsPlus,
+  ...quantRealPlus,
+  ...quantReal2022,
+  ...knowledgeRealPlus,
+  ...knowledgePrimaryPlus,
+  ...politicsRealPlus,
 ];
 export const essays = [...baseEssays, ...extraEssays];

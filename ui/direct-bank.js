@@ -1,3 +1,4 @@
+import { countDirectBank, directOrigins, mixedDirectSession } from '../lib/bank-inventory.js';
 import { topics, topicIdFor } from '../data/topics.js';
 import { main, questions, heading, link, uri, esc } from './core.js';
 const topicMap = new Map(topics.map((t) => [t.id, t]));
@@ -9,6 +10,40 @@ const sources = {
   original: '项目原创',
 };
 const sourceOf = (q) => q.origin || 'original';
+const inventory = countDirectBank(questions, (q) => topicMap.get(topicIdFor(q))?.section);
+function inventoryPanel(open) {
+  function cell(amount, source, section) {
+    if (!amount) return '<td>0</td>';
+    const href = '#direct/' + uri(source + '~' + section + '~');
+    return (
+      '<td><a aria-label="' +
+      esc(section + '，' + (sources[source] || '全部') + '，' + amount + '道') +
+      '" href="' +
+      esc(href) +
+      '">' +
+      amount +
+      '</a></td>'
+    );
+  }
+  return (
+    '<details class="panel compact previous"' +
+    (open ? ' open' : '') +
+    '><summary>各模块题量与来源</summary>' +
+    '<div class="inventory-scroll"><table class="inventory"><caption class="blind">点击题量进入对应题源与模块</caption><thead><tr><th scope="col">模块</th><th scope="col">合计</th><th scope="col">历年题</th><th scope="col">官方例题</th><th scope="col">开放题库</th><th scope="col">原创</th></tr></thead><tbody>' +
+    inventory
+      .map(
+        (row) =>
+          '<tr><th scope="row">' +
+          esc(row.section) +
+          '</th>' +
+          cell(row.total, 'all', row.section) +
+          directOrigins.map((o) => cell(row[o], o, row.section)).join('') +
+          '</tr>',
+      )
+      .join('') +
+    '</tbody></table></div><p class="sub">点击数字可直接选练。开放题库主要收录言语与判断题；历年题含注明出处的改述题。</p></details>'
+  );
+}
 export function directSet(key) {
   const [origin = 'all', section = '', topic = ''] = String(key || 'all').split('~');
   const matches = questions.filter((q) => {
@@ -33,6 +68,9 @@ export function directSet(key) {
     for (const group of queues) if (i < group.length) out.push(group[i]);
   return out;
 }
+export function directSession(key, attempts) {
+  return mixedDirectSession(directSet(key), attempts, (q) => topicMap.get(topicIdFor(q))?.section);
+}
 export function directPage(key) {
   const [origin = 'all', section = '', topic = ''] = String(key || 'all').split('~');
   const pool = directSet(key);
@@ -41,6 +79,7 @@ export function directPage(key) {
     '<option value="' + esc(v) + '"' + (v === selected ? ' selected' : '') + '>' + esc(n) + '</option>';
   main.innerHTML =
     heading('直接刷题', '题干和四个选项均在网页内。选择答案后可立即判分，错题会进入复习计划。') +
+    inventoryPanel(!section && !topic && origin === 'all') +
     '<div class="controls"><label>题源 <select id="direct-origin" class="select">' +
     Object.entries(sources)
       .map(([v, n]) => option(v, n, origin))

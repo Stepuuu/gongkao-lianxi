@@ -1043,3 +1043,10 @@ details[open] > summary {
   background: white;
   font-size: 22px;
 }
+
+.inventory-scroll { overflow-x: auto; }
+.inventory { width: 100%; border-collapse: collapse; font-size: .92rem; font-variant-numeric: tabular-nums; }
+.inventory th, .inventory td { text-align: right; padding: .44rem .55rem; border-bottom: 1px solid var(--line); }
+.inventory th:first-child { text-align: left; white-space: nowrap; }
+.inventory td a { display: inline-block; min-width: 2em; color: var(--green); text-underline-offset: .16em; }
+@media(max-width:560px){.inventory th,.inventory td{padding:.45rem .18rem}.inventory{font-size:.79rem}}

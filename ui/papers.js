@@ -1,4 +1,4 @@
-import {figureStem,figureChoice} from './figures.js';
+import { figureStem, figureChoice } from './figures.js';
 import { topics, topicIdFor } from '../data/topics.js';
 import {
   duration,
@@ -23,7 +23,7 @@ import {
   link,
   persist,
   reloadStored,
-  sourceList,
+  questionSources,
   scrollToContent,
 } from './core.js';
 
@@ -213,7 +213,7 @@ function workbench(paper, sheetOpen = true) {
           '"><span class="letter">' +
           letter(i) +
           '</span><span>' +
-          figureChoice(q,i) +
+          figureChoice(q, i) +
           '</span></button>',
       )
       .join('') +
@@ -349,7 +349,7 @@ function result(paper) {
                 '"><span class="letter">' +
                 letter(n) +
                 '</span><span>' +
-                figureChoice(q,n) +
+                figureChoice(q, n) +
                 (n === q.answer ? '（正确答案）' : '') +
                 (n === choice ? '（你的选择）' : '') +
                 '</span></div>',
@@ -364,7 +364,7 @@ function result(paper) {
           '</p><p class="sub">题源 · ' +
           esc(sourceLabel(q)) +
           '</p>' +
-          (q.sourceUrl ? sourceList([{ title: q.sourceTitle || '查看来源', url: q.sourceUrl }]) : '') +
+          questionSources(q) +
           '</div></details>'
         );
       })
