@@ -1,3 +1,4 @@
+import { isExamQuestion } from '../lib/bank-inventory.js';
 import { figureStem, figureChoice } from './figures.js';
 import { topics, topicIdFor } from '../data/topics.js';
 import {
@@ -31,7 +32,8 @@ const topicSections = new Map(topics.map((topic) => [topic.id, topic.section]));
 const sectionOf = (q) => topicSections.get(topicIdFor(q));
 const examHref = (paper) => '#papers/' + uri(paper.id);
 const findPaper = (id) => state.papers?.exams.find((p) => p.id === id);
-const sourceLabel = (q) => origins[q.origin] + (q.adapted ? '（改述）' : '');
+const sourceLabel = (q) => q.origin === 'original' && q.practiceLevel === 'exam'
+  ? '原创考场模拟' : origins[q.origin] + (q.adapted ? '（改述）' : '');
 const letter = (index) => String.fromCharCode(65 + index);
 const dateText = (time) =>
   new Date(time).toLocaleString('zh-CN', {
@@ -76,6 +78,7 @@ function configure() {
   main.innerHTML =
     heading('自主组卷', '按模块选题量，随机抽取一份试卷。开卷即开始计时，交卷后逐题查看解析。') +
     '<form class="panel" id="paper-config"><div class="inline between"><h2>组卷设置</h2><label>题源　<select class="select" name="origin">' +
+    '<option value="exam">考场专项（历年题、官方例题与仿真题）</option>' +
     Object.entries(origins)
       .map(([key, value]) => '<option value="' + key + '">' + value + '</option>')
       .join('') +
@@ -100,7 +103,10 @@ function configure() {
   }
   function displayPools() {
     const previous = pools ? counts() : {};
-    pools = poolsFor(questions, sectionOf, form.elements.origin.value);
+    const origin = form.elements.origin.value;
+    pools = origin === 'exam'
+      ? poolsFor(questions.filter(isExamQuestion), sectionOf)
+      : poolsFor(questions, sectionOf, origin);
     form.querySelector('.paper-counts').innerHTML = sections
       .map((section, i) => {
         const max = pools.get(section).length;

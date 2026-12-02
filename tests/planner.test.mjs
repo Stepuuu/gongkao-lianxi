@@ -65,6 +65,27 @@ test('new days rotate unattempted daily plans and essays before repeating', () =
   assert.equal(ensurePlan(s, '2026-11-30', bank, essays).essayId, s.plans[start].essayId)
 })
 
+test('focus and transfer practice prefer new exam-level items within the requested method', () => {
+  const examByMethod = new Map(methods.slice(0, 3).map((methodId, index) => {
+    const source = [
+      { origin: 'past', sourceTitle: '历年试卷', sourceUrl: 'https://example.org/past' },
+      { origin: 'official-sample', sourceTitle: '大纲例题', sourceUrl: 'https://example.org/sample' },
+      { practiceLevel: 'exam' },
+    ][index]
+    return [methodId, { methodId, id: methodId + '-exam', ...source }]
+  }))
+  const pool = [...bank, ...examByMethod.values()]
+  const first = ensurePlan(createState(), start, pool, [])
+  assert.deepEqual(first.items.slice(0, 3).map(item => item.id),
+    [...examByMethod.values()].map(q => q.id))
+
+  const state = createState()
+  answer(state, start, false, target)
+  const plan = ensurePlan(state, following, pool, [])
+  assert.ok(plan.items.some(item => item.id === target.id && item.kind === 'review'))
+  assert.ok(plan.items.some(item => item.id === examByMethod.get(target.methodId).id && item.kind === 'transfer'))
+})
+
 test('wrong answers schedule due review plus a new question with the same method', () => {
   const s = createState()
   const original = ensurePlan(s, start, bank, essays)

@@ -59,7 +59,7 @@ export function reloadStored() {
 export function planToday() {
   const day = dayKey();
   const existing = state.plans[day];
-  if (existing?.coverageVersion === 1) return existing;
+  if (existing?.coverageVersion === 1 && existing.items.every(item => qmap.has(item.id))) return existing;
   const plan = ensurePlan(state, day, questions, essays);
   persist();
   return plan;

@@ -1,3 +1,6 @@
+import { xingceHub, shenlunHub } from './ui/subject-hubs.js';
+import { materialList } from './ui/materials.js';
+import { topics } from './data/topics.js';
 import { directPage } from './ui/direct-bank.js';
 import { regionalPage } from './ui/regional-bank.js';
 import { deckPage } from './ui/decks.js';
@@ -10,6 +13,9 @@ import { paperPage } from './ui/papers.js';
 import {
   main,
   dayKey,
+  emap,
+  esc,
+  uri,
   planToday,
   reloadStored,
   STORAGE_KEY,
@@ -33,6 +39,32 @@ function showDate() {
   }).format(new Date());
 }
 
+const sectionLabels = { today: '今日计划', xingce: '行测', shenlun: '申论', records: '学习记录' };
+function activeSubject(page, value) {
+  if (!page || page === 'main' || page === 'today') return 'today';
+  if (page === 'records') return ['xingce', 'shenlun'].includes(value) ? value : 'records';
+  if (page === 'archive') return value === 'shenlun' ? 'shenlun' : 'xingce';
+  if (['shenlun', 'essays', 'essay', 'decks', 'readings'].includes(page)) return 'shenlun';
+  return 'xingce';
+}
+function showBreadcrumbs(nav, page, value) {
+  const crumbs = [link('#today', '砚习', 'crumb')];
+  if (!page || page === nav || page === 'main')
+    crumbs.push(esc(page === 'xingce' && value ? sectionLabels.xingce + ' · ' + value : sectionLabels[nav]));
+  else {
+    crumbs.push(link('#' + nav, sectionLabels[nav], 'crumb'));
+    if (page === 'topic') {
+      const topic = topics.find((item) => item.id === value);
+      if (topic) crumbs.push(link('#xingce/' + uri(topic.section), topic.section, 'crumb'));
+    } else if (page === 'essay' && emap.has(value)) {
+      const type = emap.get(value).type;
+      crumbs.push(link('#essays/' + uri(type), type, 'crumb'));
+    }
+    crumbs.push(esc(main.querySelector('h1')?.textContent || '练习'));
+  }
+  document.getElementById('breadcrumbs').innerHTML = crumbs.join('<i aria-hidden="true">/</i>');
+}
+
 function render(moveFocus = false) {
   stopPracticeClock();
   const parts = location.hash.slice(1).split('/');
@@ -45,38 +77,28 @@ function render(moveFocus = false) {
   }
   showDate();
   planToday();
-  const nav =
-    {
-      source: 'archive',
-      pastbank: 'archive',
-      direct: 'topics',
-      decks: 'essays',
-      method: 'topics',
-      methods: 'topics',
-      topic: 'topics',
-      essay: 'essays',
-      drill: raw === 'daily' ? 'today' : raw === 'wrong' ? 'review' : 'topics',
-    }[page] ||
-    page ||
-    'today';
+  const nav = activeSubject(page, value);
   for (const element of document.querySelectorAll('[data-nav]')) {
     if (element.dataset.nav === nav) element.setAttribute('aria-current', 'page');
     else element.removeAttribute('aria-current');
   }
   if (!page || page === 'today' || page === 'main') home();
-  else if (page === 'topics') specialtyList();
+  else if (page === 'xingce') xingceHub(value);
+  else if (page === 'shenlun') shenlunHub();
+  else if (page === 'materials') materialList(value);
+  else if (page === 'topics') specialtyList(value);
   else if (page === 'topic') specialty(value);
   else if (page === 'source') sourcePractice(value);
   else if (page === 'direct') directPage(value);
   else if (page === 'pastbank') regionalPage(value);
   else if (page === 'decks') deckPage(value);
-  else if (page === 'archive') archivePage();
+  else if (page === 'archive') archivePage(value);
   else if (page === 'papers') paperPage();
   else if (page === 'readings') readingsPage();
   else if (page === 'affairs') affairsPage();
   else if (page === 'methods') methodList();
   else if (page === 'method') methodDetail(value);
-  else if (page === 'essays') essayList();
+  else if (page === 'essays') essayList(value);
   else if (page === 'essay') essayDetail(value);
   else if (page === 'drill') {
     let id;
@@ -87,8 +109,9 @@ function render(moveFocus = false) {
     }
     drill(raw, id);
   } else if (page === 'review') reviewPage();
-  else if (page === 'records') recordsPage();
+  else if (page === 'records') recordsPage(value);
   else main.innerHTML = heading('找不到这页') + link('#today', '回到今日练习', 'btn');
+  showBreadcrumbs(nav, page, value);
   document.title = (main.querySelector('h1')?.textContent || '练习册') + ' · 砚习';
   if (moveFocus) scrollToContent();
 }

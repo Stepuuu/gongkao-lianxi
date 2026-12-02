@@ -1,4 +1,5 @@
 import { diagramMap } from '../data/figure-puzzles.js';
+import { figureDrawing } from './figure-drawings.js';
 import { esc } from './core.js';
 function tile(cells) {
   return (
@@ -11,6 +12,7 @@ function tile(cells) {
 }
 export function figureStem(q) {
   const p = diagramMap.get(q.id);
+  if (p?.panels) return esc(q.stem.split('\n')[0]) + figureDrawing(p.panels, p.columns);
   if (!p) return esc(q.stem);
   return (
     esc(q.stem.split('\n')[0]) +
@@ -21,5 +23,6 @@ export function figureStem(q) {
 }
 export function figureChoice(q, i) {
   const p = diagramMap.get(q.id);
+  if (p?.panels) return figureDrawing([p.choices[i]], 1, true);
   return p ? tile(p.choices[i]) : esc(q.options[i]);
 }

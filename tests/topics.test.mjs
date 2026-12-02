@@ -72,3 +72,37 @@ test('added numerical exercise answers independently satisfy the conditions', ()
   const dilute = answer('mixture-01');
   assert.equal(dilute * 12 + (600 - dilute) * 30, 600 * 24);
 });
+
+test('reviewed items use the tested skill for both the drill and its study hint', () => {
+  const byId = new Map(questions.map(q => [q.id, q]));
+  const cases = [
+    [5281, 'main-idea', 'reading', '贯穿整段'],
+    [5795, 'author-intent', 'reading', '作者自己的判断'],
+    [7599, 'truth', 'judgment', '真假数量'],
+    [7862, 'formal-logic', 'judgment', '条件方向'],
+    [8524, 'ordering-logic', 'judgment', '位置'],
+    [7452, 'weaken', 'judgment', '隐含前提'],
+    [2938, 'strengthen', 'judgment', '必要前提'],
+  ];
+  for (const [id, topic, method, hint] of cases) {
+    const q = byId.get('logiqa2-zh-train-' + id);
+    assert.equal(topicIdFor(q), topic);
+    assert.equal(q.methodId, method);
+    assert.ok(q.explanation.includes(hint));
+  }
+  for (const id of [4479,7458,5985,4844]) {
+    assert.ok(!byId.has('logiqa2-zh-train-' + id), 'Unanswerable source record ' + id);
+  }
+});
+
+test('the law drill covers constitutional, civil, administrative and patent questions', () => {
+  const topic = byTopic.get('law');
+  assert.equal(topic.title, '法律常识');
+  const laws = questions.filter(q => topicIdFor(q) === topic.id);
+  for (const id of ['x-civics-05','topic-law-01','topic-law-02','topic-law-03','knowledge-real-cn-2024-city-12']) {
+    assert.ok(laws.some(q => q.id === id), id);
+  }
+  for (const q of laws.filter(q => q.id.startsWith('topic-law-'))) {
+    assert.ok(topic.resources.some(r => r.url === q.sourceUrl && r.title === q.sourceTitle), q.id);
+  }
+});

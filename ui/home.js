@@ -1,19 +1,15 @@
-import { affairs } from '../data/affairs.js';
+import { subjectPortals } from './subject-hubs.js';
 import { topics, topicIdFor } from '../data/topics.js';
 import { labPanel, bindLab } from './labs.js';
 import { notesFor, teachingGuide } from './lessons.js';
-import { getFocus } from '../lib/planner.js';
 import { focusPanel, bindFocus } from './focus.js';
 import {
   main,
   state,
-  dayKey,
   planToday,
   dailyProgress,
-  getWeaknesses,
   methods,
   questions,
-  essays,
   mmap,
   qmap,
   emap,
@@ -45,121 +41,40 @@ function methodCard(m) {
   );
 }
 export function home() {
-  const plan = planToday(),
-    { items, done, essayDone, answered } = dailyProgress(plan);
+  const plan = planToday();
+  const { items, done, essayDone, answered } = dailyProgress(plan);
   const task = emap.get(plan.essayId);
-  const weak = getWeaknesses(state, methods).filter((w) => mmap.has(w.methodId));
-  const focus = weak.filter((w) => w.recentWrong > 0).slice(0, 3);
-  for (const id of getFocus(state)) {
-    if (focus.length === 3) break;
-    if (mmap.has(id) && !focus.some((w) => w.methodId === id)) focus.push({ methodId: id });
-  }
   const figure = items.find((item) => topicIdFor(qmap.get(item.id))?.startsWith('fig-'));
-  const latestNews = [...affairs].sort((a, b) => b.date.localeCompare(a.date))[0];
-  const remaining = done < items.length;
-  const href = remaining ? '#drill/daily' : task && !essayDone ? '#essay/' + uri(task.id) : '#review';
-  const call = remaining
-    ? done
-      ? '继续行测练习'
-      : '开始行测练习'
-    : task && !essayDone
-      ? '开始申论练笔'
-      : '查看学习复盘';
-  main.innerHTML =
-    heading('今日练习', '先做一组行测，再用一份材料练习申论表达。') +
-    '<div class="hero-grid"><section class="feature"><span class="eyebrow">每日课业</span><h2>今日的练习册</h2><p class="tagline">行测 ' +
-    items.length +
-    ' 道　<span aria-hidden="true">/</span>　申论 ' +
-    Number(!!task) +
-    ' 篇</p>' +
-    link(href, call + '　→', 'btn') +
-    '<div class="books" aria-hidden="true"><span class="book-label">练习册</span></div></section>' +
-    '<aside class="panel"><span class="eyebrow">专项巩固</span><h2>优先练什么</h2><ul class="focus-list">' +
-    focus
-      .map(
-        (w) =>
-          '<li><a href="#method/' +
-          uri(w.methodId) +
-          '"><div>' +
-          esc(titleOf(w.methodId)) +
-          '<br><small>' +
-          (w.recentWrong
-            ? '近期 ' + w.recentAttempts + ' 次中错 ' + w.recentWrong + ' 次'
-            : Object.hasOwn(state, 'focusMethods')
-              ? '自选重点'
-              : '默认重点') +
-          '</small></div><span class="next">↗</span></a></li>',
-      )
-      .join('') +
-    '</ul>' +
-    (focus.length
-      ? ''
-      : '<p class="empty">可以在行测方法里选择练习重点。做错题后，这里也会列出对应方法。</p>') +
-    '</aside></div>' +
-    section('今日进度', '<small>按本机日期更新</small>') +
-    '<div class="twocol"><div class="card"><span class="eyebrow">行测</span><h3>六模块综合练习</h3><div class="progress"><span style="width:' +
-    Math.round((100 * done) / (items.length || 1)) +
-    '%"></span></div><div class="card-foot"><span>已练 ' +
-    done +
-    ' / ' +
-    items.length +
-    ' 题</span>' +
-    link('#drill/daily', remaining ? '进入练习 →' : '回看作答 →', 'textlink') +
-    '</div>' +
-    (figure
-      ? '<div class="actions">' +
-        link('#drill/one/' + uri(figure.id), '做今天的图形推理 →', 'textlink') +
-        '</div>'
-      : '') +
-    '<details class="plan-list"><summary>查看排题理由</summary>' +
-    items
-      .map(
-        (i) =>
-          '<div class="row"><div><strong>' +
-          esc(
-            topics.find((t) => t.id === topicIdFor(qmap.get(i.id)))?.title ||
-              titleOf(qmap.get(i.id).methodId),
-          ) +
-          '</strong><div class="sub">' +
-          esc(i.reason) +
-          '</div></div><small>' +
-          (answered.has(i.id) ? '已练' : '待练') +
-          '</small></div>',
-      )
-      .join('') +
-    '</details></div>' +
-    (task
-      ? '<div class="card"><span class="eyebrow">申论 · ' +
-        esc(task.type) +
-        '</span><h3>' +
-        esc(task.title) +
-        '</h3><p>' +
-        esc(formatRange(task)) +
-        ' · ' +
-        task.materials.length +
-        ' 则材料</p><div class="card-foot"><span>' +
-        (essayDone ? '已提交' : state.drafts[task.id] ? '有草稿' : '待作答') +
-        '</span>' +
-        link('#essay/' + uri(task.id), essayDone ? '查看与修改 →' : '阅读材料 →', 'textlink') +
-        '</div></div>'
-      : '') +
-    '</div>' +
-    '<div class="actions">' +
-    link('#direct', '直接刷题', 'btn') +
-    link('#pastbank', '各地真题 · 按卷作答') +
-    link('#decks', '作文讲解 PPT') +
-    '</div>' +
-    section('今日阅读') +
-    '<div class="twocol">' +
-    (latestNews
-      ? '<a class="card" href="#affairs"><span class="eyebrow">时政学习 · ' +
-        esc(latestNews.date) +
-        '</span><h3>' +
-        esc(latestNews.title) +
-        '</h3><p>读报道、复习考点，查看本月汇总。</p></a>'
-      : '') +
-    '<a class="card" href="#readings"><span class="eyebrow">申论精读</span><h3>从报道到论证</h3><p>读人民日报等原文，练习概括事实、提炼观点与改写。</p></a></div>';
+  const dailyRows = items.map((item) => {
+    const q = qmap.get(item.id);
+    const topic = topics.find((t) => t.id === topicIdFor(q));
+    return `<div class="row"><div><strong>${esc(topic?.title || titleOf(q.methodId))}</strong>
+      <div class="sub">${esc(item.reason)}</div></div><small>${answered.has(item.id) ? '已练' : '待练'}</small></div>`;
+  }).join('');
+  const xingceAction = done === items.length ? '回看作答' : done ? '继续行测' : '开始行测';
+  const hasDraft = Boolean(state.drafts[task?.id]?.trim());
+  const essayStatus = essayDone ? '已提交' : hasDraft ? '有草稿' : '待作答';
+  main.innerHTML = heading('备考自习室') + subjectPortals() +
+    section('今日计划', link('#records', '学习记录 →', 'textlink')) +
+    `<div class="agenda">
+      <section class="agenda-item">
+        <div class="agenda-kicker"><span>行测</span><small>已练 ${done} / ${items.length} 题</small></div>
+        <h3>六模块综合练习</h3>
+        <div class="progress" aria-hidden="true"><span style="width:${Math.round(100 * done / (items.length || 1))}%"></span></div>
+        <div class="agenda-actions">${link('#drill/daily', xingceAction + ' →', 'btn')}
+          ${figure ? link('#drill/one/' + uri(figure.id), '今日图形推理', 'textlink') : ''}
+        </div>
+        <details class="plan-list"><summary>查看排题理由</summary>${dailyRows}</details>
+      </section>
+      ${task ? `<section class="agenda-item agenda-writing">
+        <div class="agenda-kicker"><span>申论 · ${esc(task.type)}</span><small>${essayStatus}</small></div>
+        <h3>${esc(task.title)}</h3>
+        <p class="sub">${esc(formatRange(task))} · ${task.materials.length} 则材料</p>
+        <div class="agenda-actions">${link('#essay/' + uri(task.id), (essayDone ? '回看作答' : hasDraft ? '继续练笔' : '开始练笔') + ' →', 'btn')}</div>
+      </section>` : ''}
+    </div>`;
 }
+
 export function methodList() {
   const sections = [...new Set(methods.map((m) => m.section))];
   main.innerHTML =

@@ -1,4 +1,6 @@
 import { formatTime } from './practice-clock.js';
+import { byRegionalId } from './regional-bank.js';
+import { verbalPast } from '../data/verbal-past.js';
 import {
   main,
   state,
@@ -123,15 +125,23 @@ export function reviewPage() {
         '</div></div>');
 }
 
-function activityByDay() {
+function activityByDay(xingce, shenlun) {
   const days = new Map();
   function group(day) {
-    if (!days.has(day)) days.set(day, { questions: [], essays: [], plan: null });
+    if (!days.has(day)) days.set(day, { questions: [], sources: [], essays: [], plan: null });
     return days.get(day);
   }
-  for (const plan of Object.values(state.plans)) group(plan.day).plan = plan;
-  for (const attempt of state.attempts) group(attempt.day).questions.push(attempt);
-  for (const essay of state.essayAttempts) group(essay.day).essays.push(essay);
+  for (const plan of Object.values(state.plans)) {
+    if ((xingce && shenlun) || (xingce && plan.items.length) || (shenlun && plan.essayId))
+      group(plan.day).plan = plan;
+  }
+  if (xingce) {
+    for (const attempt of state.attempts) group(attempt.day).questions.push(attempt);
+    for (const attempt of state.sourceDrills || []) group(attempt.day).sources.push(attempt);
+  }
+  if (shenlun) {
+    for (const essay of state.essayAttempts) group(essay.day).essays.push(essay);
+  }
   return days;
 }
 
@@ -154,6 +164,20 @@ function answerRow(attempt) {
   );
 }
 
+function sourceAnswerRow(attempt) {
+  const q = byRegionalId.get(attempt.id) || verbalPast.find((item) => item.id === attempt.id);
+  const correct = q?.answer === attempt.choice;
+  const result = q ? pill(correct ? '答对' : '答错', !correct) : '';
+  const title = q
+    ? link('#source/' + uri(q.id), q.title + ' · 第 ' + q.questionNo + ' 题', 'textlink')
+    : '历史对卷题（已移出题库）';
+  return (
+    '<div class="row"><div><div class="inline">' + result + '<span class="sub">选择 ' +
+    esc(labels[attempt.choice]) + ' · 用时 ' + formatTime(attempt.ms) +
+    '</span></div><div class="prose">' + title + '</div></div></div>'
+  );
+}
+
 function essayRow(entry) {
   const essay = emap.get(entry.essayId);
   const score = entry.score == null ? '未记分' : '参考得分 ' + entry.score + ' / ' + entry.maxScore;
@@ -172,22 +196,18 @@ function essayRow(entry) {
   );
 }
 
-function dayContents(group) {
+function dayContents(group, xingce, shenlun) {
   const plan = group.plan;
   let content = '';
   if (plan) {
-    const { answered } = dailyProgress(plan);
+    const { answered, essayDone } = dailyProgress(plan);
     const completed = plan.items.filter((item) => answered.has(item.id)).length;
     const essay = emap.get(plan.essayId);
-    const submitted = group.essays.some((attempt) => attempt.essayId === plan.essayId);
-    content +=
-      '<details class="plan-list"><summary>当日计划 · 行测 ' +
-      completed +
-      '/' +
-      plan.items.length +
-      (plan.essayId ? ' · 申论' + (submitted ? '已提交' : '未提交') : '') +
-      '</summary>';
-    for (const item of plan.items) {
+    const summary = ['当日计划'];
+    if (xingce && plan.items.length) summary.push('行测 ' + completed + '/' + plan.items.length);
+    if (shenlun && plan.essayId) summary.push('申论' + (essayDone ? '已提交' : '未提交'));
+    content += '<details class="plan-list"><summary>' + summary.join(' · ') + '</summary>';
+    for (const item of xingce ? plan.items : []) {
       const q = qmap.get(item.id);
       content +=
         '<div class="row"><div><div class="sub">' +
@@ -198,7 +218,7 @@ function dayContents(group) {
         esc(item.reason) +
         '</p></div></div>';
     }
-    if (plan.essayId)
+    if (shenlun && plan.essayId)
       content +=
         '<div class="row"><div>申论　' +
         (essay ? link(essayLink(essay.id), essay.title, 'textlink') : '历史申论题（已移出题库）') +
@@ -208,9 +228,12 @@ function dayContents(group) {
   if (group.questions.length)
     content +=
       '<h3 class="previous">行测作答</h3>' + [...group.questions].reverse().map(answerRow).join('');
+  if (group.sources.length)
+    content +=
+      '<h3 class="previous">真题对卷作答</h3>' + [...group.sources].reverse().map(sourceAnswerRow).join('');
   if (group.essays.length)
     content += '<h3 class="previous">申论提交</h3>' + [...group.essays].reverse().map(essayRow).join('');
-  if (!group.questions.length && !group.essays.length)
+  if (!group.questions.length && !group.sources.length && !group.essays.length)
     content += '<p class="empty">这一天还没有提交作答。</p>';
   return content;
 }
@@ -345,19 +368,47 @@ function bindBackup() {
   };
 }
 
-export function recordsPage() {
-  const days = activityByDay();
+const recordViews = {
+  all: {
+    title: '学习记录',
+    description: '按日期回看行测选项、申论原文和当天的练习计划。',
+    start: link('#today', '查看今日练习', 'btn'),
+    actions: link('#records/xingce', '行测记录') + link('#records/shenlun', '申论记录'),
+  },
+  xingce: {
+    title: '行测学习记录',
+    description: '按日期回看练习计划、所选答案与对卷记录。',
+    start: link('#drill/daily', '开始每日行测', 'btn'),
+    actions: link('#review', '复盘错题与弱项') + link('#papers/history', '查看我的试卷'),
+  },
+  shenlun: {
+    title: '申论学习记录',
+    description: '按日期对照练笔计划、提交的原文与参考得分，也可以继续未交的草稿。',
+    start: link('#essays', '选择申论题目', 'btn'),
+    actions: link('#essays', '按题型回顾练笔'),
+  },
+};
+
+export function recordsPage(subject = '') {
+  const view = Object.hasOwn(recordViews, subject) ? recordViews[subject] : recordViews.all;
+  const xingce = view !== recordViews.shenlun;
+  const shenlun = view !== recordViews.xingce;
+  const combined = view === recordViews.all;
+  const days = activityByDay(xingce, shenlun);
   const ordered = [...days.keys()].sort().reverse();
-  const active = ordered.filter((day) => days.get(day).questions.length || days.get(day).essays.length);
-  const drafts = Object.entries(state.drafts).filter(([, text]) => text.trim());
+  const active = [...days.values()].filter(
+    (group) => group.questions.length || group.sources.length || group.essays.length,
+  );
+  const drafts = shenlun ? Object.entries(state.drafts).filter(([, text]) => text.trim()) : [];
+  const xingceCount = state.attempts.length + (state.sourceDrills?.length || 0);
   main.innerHTML =
-    heading('学习记录', '按日期回看行测选项、申论原文和当天的练习计划。') +
+    heading(view.title, view.description) +
     '<section class="panel" aria-label="作答统计"><div class="gridstats">' +
     stat(active.length, '有作答的天数') +
-    stat(state.attempts.length, '行测作答次数') +
-    stat(state.essayAttempts.length, '申论提交次数') +
-    stat(drafts.length, '申论草稿') +
-    '</div><p class="sub">每次提交都会留存，包括重做和修改后提交的作答。</p></section>' +
+    (xingce ? stat(xingceCount, '行测作答次数') : '') +
+    (shenlun ? stat(state.essayAttempts.length, '申论提交次数') + stat(drafts.length, '申论草稿') : '') +
+    '</div><p class="sub">每次提交都会留存，包括重做和修改后提交的作答。</p>' +
+    '<div class="actions">' + view.actions + '</div></section>' +
     section('每日记录') +
     (ordered.length
       ? '<div class="stack">' +
@@ -371,26 +422,27 @@ export function recordsPage() {
               esc(day) +
               '">' +
               esc(day) +
-              '</time>　<span class="sub">行测 ' +
-              group.questions.length +
-              ' 次 · 申论 ' +
-              group.essays.length +
-              ' 次</span></summary><div data-entries></div></details>'
+              '</time>　<span class="sub">' +
+              [xingce && '行测 ' + (group.questions.length + group.sources.length) + ' 次',
+                shenlun && '申论 ' + group.essays.length + ' 次'].filter(Boolean).join(' · ') +
+              '</span></summary><div data-entries></div></details>'
             );
           })
           .join('') +
         '</div>'
-      : '<div class="panel"><p class="prose">还没有练习记录。打开今日计划，完成第一份练习。</p><div class="actions">' +
-        link('#today', '查看今日练习', 'btn') +
+      : '<div class="panel"><p class="prose">还没有练习记录。完成练习后，可在这里回顾作答。</p><div class="actions">' +
+        view.start +
         '</div></div>') +
     draftList(drafts) +
-    backupPanel();
+    (combined
+      ? backupPanel()
+      : '<div class="actions">' + link('#records', '全部记录与本机备份', 'textlink') + '</div>');
   for (const details of main.querySelectorAll('[data-day]')) {
     details.ontoggle = () => {
       const entries = details.querySelector('[data-entries]');
       if (details.open && !entries.hasChildNodes())
-        entries.innerHTML = dayContents(days.get(details.dataset.day));
+        entries.innerHTML = dayContents(days.get(details.dataset.day), xingce, shenlun);
     };
   }
-  bindBackup();
+  if (combined) bindBackup();
 }

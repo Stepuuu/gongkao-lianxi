@@ -28,11 +28,14 @@ const textList = (values) =>
   '<ul class="prose">' + values.map((value) => '<li>' + esc(value) + '</li>').join('') + '</ul>';
 const answerLines = (value) => esc(value).replace(/\r?\n/g, '<br>');
 
+function hasDraft(task, history = attemptsFor(task.id)) {
+  const draft = state.drafts[task.id]?.trim();
+  return Boolean(draft && draft !== history.at(-1)?.text);
+}
+
 function essayCard(task, daily) {
   const history = attemptsFor(task.id);
-  const hasDraft =
-    Boolean(state.drafts[task.id]?.trim()) && state.drafts[task.id].trim() !== history.at(-1)?.text;
-  const status = hasDraft ? '有草稿' : history.length ? '已交 ' + history.length + ' 版' : '待作答';
+  const status = hasDraft(task, history) ? '有草稿' : history.length ? '已交 ' + history.length + ' 版' : '待作答';
   return (
     '<a class="card" href="#essay/' +
     uri(task.id) +
@@ -53,39 +56,67 @@ function essayCard(task, daily) {
   );
 }
 
-export function essayList() {
+const typeHref = (type) => type ? '#essays/' + uri(type) : '#essays';
+const typeGuides = {
+  归纳概括: '圈出设问要求概括的对象。把材料中的同类信息合并成一条，用关键词领起，再补上具体表现。',
+  综合分析: '先用自己的话解释题干中的观点或现象，再从材料中找出原因、影响或例证，写清它们之间的联系。',
+  提出对策: '把材料中的问题逐条列出，为每个问题配上责任主体和具体做法。写完后检查每条措施能解决哪个问题。',
+  应用文写作: '先确定发文身份、读者、文种和目的。按题目要求安排格式，再按读者需要组织材料。',
+  文章写作: '从题干和材料中提炼中心论点，为每个分论点选择一则材料。说明事例如何支撑分论点，再回扣主题。',
+};
+
+function typeFilter(type, count, active) {
+  const selected = type === active;
+  return '<a class="' + (selected ? 'btn' : 'outline') + '" href="' + esc(typeHref(type)) + '"' +
+    (selected ? ' aria-current="page"' : '') + '>' + esc(type || '全部题型') + ' · ' + count + ' 题</a>';
+}
+
+function practiceByType(type, tasks) {
+  const draft = tasks.find((task) => hasDraft(task));
+  const fresh = tasks.find((task) => !attemptsFor(task.id).length);
+  const task = draft || fresh || tasks[0];
+  return '<section class="panel previous"><h2>' + esc(type) + '</h2>' +
+    (typeGuides[type] ? '<p class="prose">' + esc(typeGuides[type]) + '</p>' : '') +
+    '<p class="previous"><strong>' + esc(task.title) + '</strong> · ' + esc(formatRange(task)) + '</p>' +
+    '<div class="actions">' +
+    link('#essay/' + uri(task.id), draft ? '继续草稿' : fresh ? '开始作答' : '回顾作答', 'btn') +
+    link('#decks/' + uri(task.id), '学习本题讲义') + '</div></section>';
+}
+
+export function essayList(requestedType = '') {
   const today = planToday().essayId;
-  const types = [...new Set(essays.map((task) => task.type))];
+  const counts = new Map();
+  for (const task of essays) counts.set(task.type, (counts.get(task.type) || 0) + 1);
+  const type = counts.has(requestedType) ? requestedType : '';
+  const tasks = essays.filter((task) => !type || task.type === type)
+    .sort((a, b) => Number(b.id === today) - Number(a.id === today));
   main.innerHTML =
     heading(
       '申论练笔',
-      essays.length + ' 道材料题，涵盖 ' + types.length + ' 种题型。写完一版后，可以逐条对照材料修改。',
+      essays.length + ' 道材料题，涵盖 ' + counts.size + ' 种题型。写完一版后，可以逐条对照材料修改。',
     ) +
-    '<div class="actions">' +
-    link('#decks', '作文 AI 讲解 PPT', 'btn') +
-    '</div>' +
-    '<div class="controls"><input type="search" id="essay-search" aria-label="搜索申论题目" placeholder="搜索题目或设问"><select id="essay-type" aria-label="筛选申论题型"><option value="">全部题型</option>' +
-    types.map((type) => '<option>' + esc(type) + '</option>').join('') +
-    '</select></div><div class="cards" id="essay-cards"></div>' +
+    '<nav class="actions" aria-label="筛选申论题型">' + typeFilter('', essays.length, type) +
+    [...counts].map(([name, count]) => typeFilter(name, count, type)).join('') + '</nav>' +
+    (type ? practiceByType(type, tasks) : '<div class="actions">' + link('#decks', '作文 AI 讲解 PPT', 'textlink') + '</div>') +
+    section(type ? type + '题目' : '全部题目', '<small id="essay-count-list" role="status"></small>') +
+    '<div class="controls"><input type="search" id="essay-search" aria-label="搜索申论题目" placeholder="搜索题目或设问"></div><div class="cards" id="essay-cards"></div>' +
     '<details class="panel previous"><summary>题库与大纲出处</summary><p class="sub">本题库使用原创情境与材料。训练题型参照下列公共科目笔试大纲。</p>' +
     sourceList(shenlunSources) +
     '</details>';
   const search = main.querySelector('#essay-search');
-  const filter = main.querySelector('#essay-type');
+  const count = main.querySelector('#essay-count-list');
   const cards = main.querySelector('#essay-cards');
   function update() {
     const query = search.value.trim().toLowerCase();
-    const items = essays.filter(
-      (task) =>
-        (!filter.value || filter.value === task.type) &&
-        [task.title, task.type, task.prompt].join(' ').toLowerCase().includes(query),
+    const items = tasks.filter(
+      (task) => [task.title, task.type, task.prompt].join(' ').toLowerCase().includes(query),
     );
-    items.sort((a, b) => Number(b.id === today) - Number(a.id === today));
+    count.textContent = items.length + ' 题';
     cards.innerHTML = items.length
       ? items.map((task) => essayCard(task, task.id === today)).join('')
       : '<p class="empty">没有找到匹配的题目，请试试其他关键词或题型。</p>';
   }
-  search.oninput = filter.onchange = update;
+  search.oninput = update;
   update();
 }
 
@@ -399,7 +430,7 @@ export function essayDetail(id) {
   let history = attemptsFor(id);
   const latest = () => history.at(-1);
   main.innerHTML =
-    back('#essays', '申论练笔') +
+    back(typeHref(task.type), task.type + '题目') +
     '<div>' +
     link('#decks/' + uri(id), '本题讲解 PPT →', 'textlink') +
     '</div>' +

@@ -4,6 +4,7 @@ import { offlineLesson, createLessonPptx } from '../lib/deck-pptx.js';
 const temporaryDrafts = new Map();
 const sampleRoot = 'https://stepuuu.github.io/gongkao-lianxi/examples/';
 const mime = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+const publishedSamples = new Set(['sl-09', 'sl-10', 'x-argument-01', 'x-argument-02', 'x-argument-03', 'x-argument-04']);
 function download(bytes, name) {
   const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
   const a = document.createElement('a');
@@ -29,7 +30,7 @@ export function deckPage(id) {
   }
   const endpoint = service();
   const sample =
-    task.type === '文章写作'
+    publishedSamples.has(task.id)
       ? (location.protocol === 'file:' ? sampleRoot : './examples/') + uri(task.id) + '.pptx'
       : null;
   const existing =

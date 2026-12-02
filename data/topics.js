@@ -20,6 +20,10 @@ const politicsAudio = resource('共产党员网 · 党的二十大报告分章�
 const development = resource('国家发展改革委 · 党的二十大报告学习辅导百问（13）', 'https://www.ndrc.gov.cn/fggz/gbzj/xxyd/202302/t20230224_1349575.html', '官方辅导资料，逐项解释“六个必须坚持”。');
 const constitution = resource('《中华人民共和国宪法》全文', 'https://www.mofcom.gov.cn/xxgcxjpxsdzgtsshzysx/zywj/art/2018/art_45c1e16fe351469090d53e63178268c8.html', '商务部刊载；按条文号核对机关、权限和程序。');
 
+const civilCode = resource('《中华人民共和国民法典》', 'https://gdca.miit.gov.cn/zwgk/zcwj/flfg/art/2020/art_573d6ef5018b46b6a4e1f31ca085a710.html', '第十九条、第一百四十五条说明限制民事行为能力人的行为效力。');
+const penaltyLaw = resource('《中华人民共和国行政处罚法》', 'https://wap.miit.gov.cn/zwgk/zcwj/flfg/art/2022/art_76d37c09bd594d67b80ec2aa6fababcc.html', '第二十九条规定同一行为触犯多个罚款规定时如何处理。');
+const patentLaw = resource('《中华人民共和国专利法》', 'https://www.cnipa.gov.cn/art/2020/11/23/art_524_171347.html', '第二十四、二十五条分别涉及特定公开情形下的新颖性与不授予专利权的客体。');
+
 function topic(id, section, title, steps, pitfall, example, ...resources) {
   return { id, section, title, steps, pitfall, example, resources };
 }
@@ -170,9 +174,9 @@ export const topics = [
   topic('technology', knowledge, '现代科技与信息技术',
     ['按信号从产生、传输、接收、处理到显示的次序画出过程。', '区分传感器实际测得的量与软件转换后呈现的结果。'],
     '屏幕颜色可能是人为选择的通道，不能照搬肉眼所见。', '红外影像把较暖区域显示成白色，只表示所用色带这样编码，不代表实物本身是白色。', resource('武汉大学 · 遥感原理与应用','https://www.icourse163.org/course/WHU-1466005163','相关大学公开课，学习遥感成像和波段；卫星导航的测距原理另见具体练习来源。')),
-  topic('law', knowledge, '法律常识 · 宪法与国家机构',
-    ['先定行为主体、机关层级与程序阶段。', '有表决门槛时圈出“全体”或“出席”，比较提议与正式通过的条件。'],
-    '同一机构针对不同事项可能适用不同表决门槛。', '宪法第六十四条规定，法律和其他议案由全国人大以全体代表的过半数通过。全体代表100人时，至少51票，恰好50票不够。', constitution, resource('武汉大学 · 宪法与公民教育','https://www.icourse163.org/course/WHU-1002598003','相关大学公开课，配合宪法原文复习国家机构和制度。')),
+  topic('law', knowledge, '法律常识',
+    ['先从设问定位法律关系。国家机关职权查宪法，未成年人签约查民法典，行政罚款与专利申请各有专门法律。', '把事实逐项代入条文的适用条件，核对主体、时间和例外，然后判断法律效果。'],
+    '“同一行为不得罚两次款”只处理罚款次数；换成别的处罚种类，就要另找依据。', '宪法第六十四条规定，法律和其他议案由全国人大以全体代表的过半数通过。若共有100名代表，赞成票至少要有51张，与到会人数无关。', constitution, civilCode, penaltyLaw, patentLaw),
   topic('economics', knowledge, '经济常识',
     ['标出买卖双方与讨论的价格或数量，区分需求量沿曲线变动和整条需求曲线移动。', '先保持其他条件不变，再判断供求变化方向。'],
     '将商品自身降价引起的需求量增加误作收入等因素导致的需求曲线右移。', '某店梨价下降，顾客本周多买了梨；若收入、偏好等条件不变，可解释为沿同一需求曲线的移动。', resource('北京大学 · 微观经济学之供给与需求','https://www.icourse163.org/course/PKU-1003090003','对应供求主题的大学课程，链接到全课目录。')),
@@ -260,11 +264,28 @@ export function topicIdFor(question) {
   return undefined;
 }
 
-function exercise(topicId, number, methodId, difficulty, stem, options, answer, explanation) {
-  return { id: 'topic-' + topicId + '-' + number, methodId, topicId, difficulty, stem, options, answer, explanation };
+function exercise(topicId, number, methodId, difficulty, stem, options, answer, explanation, source) {
+  const question = { id: 'topic-' + topicId + '-' + number, methodId, topicId, difficulty, stem, options, answer, explanation };
+  if (source) {
+    question.sourceTitle = source.title;
+    question.sourceUrl = source.url;
+  }
+  return question;
 }
 
 export const topicQuestions = [
+  exercise('law','01','knowledge','进阶',
+    '13岁的小季未经父母同意，先收下一份无需履行任何义务的赠与，又签订一份明显超出其年龄、智力的高价设备买卖合同。仅就民事行为能力判断，这两项行为的效力如何？',
+    ['两项行为都须父母追认后才有效','受赠有效，设备买卖经法定代理人追认后有效','受赠须追认，设备买卖在交货后自动生效','受赠有效，设备买卖即使追认也无效'],1,
+    '按民法典第十九条、第一百四十五条，小季可以独立接受纯获利益的赠与。超出其年龄、智力的买卖事前未经同意，法定代理人可事后追认。交货不能代替同意或追认。', civilCode),
+  exercise('law','02','knowledge','进阶',
+    '甲实施的同一个违法行为同时违反两项有效规范。按其中一项应罚款2万元，按另一项应罚款5万元，均无裁量区间，且不存在从轻、减轻或不予处罚情形。本案罚款应如何处理？',
+    ['两笔同时处罚，合计7万元','先罚2万元，再依据另一项规范补罚3万元','适用2万元的规定，免去另一笔','依5万元的规定作出一次罚款处罚'],3,
+    '行政处罚法第二十九条要求同一违法行为触犯多个罚款规范时，按罚款数额高的规定处罚。因此适用5万元的规定。累计作出两次罚款、拆分补罚及直接选择较低数额均不符。', penaltyLaw),
+  exercise('law','03','knowledge','进阶',
+    '以下四种情况中，技术方案均在申请专利前四个月首次公开。仅凭哪一项事实，可以适用专利法第二十四条规定的不丧失新颖性情形？',
+    ['申请人的员工未经申请人同意擅自将方案发到公开论坛','申请人为吸引订单，主动在自己的网上商店发布方案','申请人自行出资在普通商业广告中完整介绍方案','申请人主动在未获中国政府承认的境外商业展会上公开方案，该展会也非中国政府主办'],0,
+    '第二十四条第四项保护申请日前六个月内他人未经申请人同意的泄露。主动推广商品和刊发广告不在该条列举的例外内。展会例外要求其为中国政府主办或承认的国际展览会，最后一项明确排除了这一条件。', patentLaw),
   exercise('fig-position','01','judgment','基础',
     '同一个黑圆沿五格直线移动，越过右端从左端继续。依照各帧已显示的固定步长，下一帧应为哪幅？\n●□□□□　→　□□●□□　→　□□□□●　→　□●□□□　→　？',
     ['●□□□□','□□●□□','□□□●□','□□□□●'],2,'黑圆所在格依次是1、3、5、2，每次向右两格。第2格向右两格到第4格。其他选项均未延续相同步长。'),

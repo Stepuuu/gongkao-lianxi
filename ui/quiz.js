@@ -1,3 +1,6 @@
+import { isExamQuestion } from '../lib/bank-inventory.js';
+import { materialSet } from './materials.js';
+import { specialtyRound, specialtySources } from '../lib/specialty-practice.js';
 import { directSession } from './direct-bank.js';
 import { figureStem, figureChoice } from './figures.js';
 import { topics, topicIdFor } from '../data/topics.js';
@@ -30,24 +33,34 @@ export function drill(mode, id) {
   const plan = planToday(),
     progress = dailyProgress(plan);
   const attempted = new Set(state.attempts.map((a) => a.questionId));
+  const practiceOrder = (a, b) =>
+    Number(attempted.has(a.id)) - Number(attempted.has(b.id)) ||
+    Number(isExamQuestion(b)) - Number(isExamQuestion(a));
   let items = [],
     title = '行测练习',
     returnTo = '#today',
     viewOnly = false;
-  if (mode === 'direct') {
+  if (mode === 'material') {
+    const set = materialSet(id);
+    title = set?.title || '材料组';
+    returnTo = set ? '#materials/' + uri(set.section) : '#materials';
+    items = (set?.items || []).map((question) => ({ question, reason: '同一材料连续作答' }));
+  } else if (mode === 'direct') {
     title = '直接刷题';
     returnTo = '#direct/' + uri(id || 'all');
     items = directSession(id, state.attempts).map((question) => ({
       question,
       reason: originLabel(question),
     }));
-  } else if (mode === 'topic' && topics.some((t) => t.id === id)) {
-    title = topics.find((t) => t.id === id).title;
-    returnTo = '#topic/' + uri(id);
-    items = questions
-      .filter((q) => topicIdFor(q) === id)
-      .sort((a, b) => Number(attempted.has(a.id)) - Number(attempted.has(b.id)))
-      .map((question) => ({ question, reason: '细分专项练习' }));
+  } else if (mode === 'topic') {
+    const round = specialtyRound(questions, state.attempts, id);
+    const topic = topics.find((t) => t.id === round.topicId);
+    title = topic?.title || '专项练习';
+    returnTo = topic ? '#topic/' + uri(topic.id) : '#topics';
+    items = round.items.map((question) => ({
+      question,
+      reason: specialtySources[round.source] + (round.unseen ? ' · 未练题' : ' · 重练'),
+    }));
   } else if (mode === 'daily') {
     title = '每日行测';
     viewOnly = progress.done === progress.items.length;
@@ -60,14 +73,14 @@ export function drill(mode, id) {
     returnTo = '#method/' + uri(id);
     items = questions
       .filter((q) => q.methodId === id)
-      .sort((a, b) => Number(attempted.has(a.id)) - Number(attempted.has(b.id)))
+      .sort(practiceOrder)
       .map((question) => ({
         question,
         reason: attempted.has(question.id) ? '同法巩固' : '同法专项练习',
       }));
   } else if (mode === 'one' && qmap.has(id)) {
     items = [{ question: qmap.get(id), reason: '自主选题' }];
-    returnTo = '#method/' + uri(qmap.get(id).methodId);
+    returnTo = '#topic/' + uri(topicIdFor(qmap.get(id)));
   } else if (mode === 'wrong') {
     title = '错题重练';
     returnTo = '#review';
@@ -119,9 +132,9 @@ export function drill(mode, id) {
     const correct = selected === q.answer;
     const overnight = mode === 'daily' && plan.day !== dayKey();
     const methodHref = topic ? '#topic/' + uri(topic.id) : '#method/' + uri(q.methodId);
-    const other = questions
-      .filter((x) => x.methodId === q.methodId && x.id !== q.id)
-      .sort((a, b) => Number(attempted.has(a.id)) - Number(attempted.has(b.id)))[0];
+    const other = locked && !correct && topic
+      ? questions.filter((x) => x.id !== q.id && topicIdFor(x) === topic.id).sort(practiceOrder)[0]
+      : null;
     const total = mode === 'daily' ? progress.items.length : items.length;
     const position = index + 1 + (mode === 'daily' && !viewOnly ? progress.done : 0);
     const options = q.options

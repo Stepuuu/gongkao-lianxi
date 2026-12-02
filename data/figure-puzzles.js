@@ -1,3 +1,4 @@
+import { questions as examFigures } from './exam-figure-v3.js';
 // Each string lists the black cells of a 3-by-3 tile, numbered in reading order.
 const rotate = (s) =>
   [...s]
@@ -117,7 +118,10 @@ for (const [id, name, fn, seeds, answer, why] of [
     why,
   );
 }
-export const diagramMap = new Map(puzzles.map((p) => [p.id, p]));
+export const diagramMap = new Map([
+  ...puzzles.map(p => [p.id, p]),
+  ...examFigures.map(q => [q.id, q.figure]),
+]);
 export const diagramQuestions = puzzles.map((p) => ({
   id: p.id,
   topicId: p.topicId,
