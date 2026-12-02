@@ -26,7 +26,7 @@ test('every exercise has a stable ID, a usable method card and a valid answer', 
 });
 
 test('each ordering option includes exactly the sentences given', () => {
-  for (const question of questions.filter(item => topicIdFor(item) === 'sentence-ordering')) {
+  for (const question of questions.filter(item => topicIdFor(item) === 'sentence-ordering' && !item.originalMedia)) {
     const labels = [...question.stem.matchAll(/^([①-⑩])/gmu)].map(match => match[1]).sort();
     assert.ok(labels.length >= 4, question.id);
     for (const option of question.options) {

@@ -1,4 +1,4 @@
-import { affairs } from '../data/affairs.js';
+import { affairs, affairsStatus } from '../data/affairs.js';
 import { main, esc, heading, link } from './core.js';
 
 const rss = 'https://stepuuu.github.io/gongkao-lianxi/affairs.xml';
@@ -64,18 +64,28 @@ function bindTest(article, item) {
 }
 
 export function affairsPage() {
-  main.innerHTML = heading('时政学习', '按报道发布日期精读，用当天的材料练习政治理论、资料分析和申论概括。');
+  main.innerHTML = heading('每日新闻与时政', '按日看官方报道，按月复习考点。每条报道都有原文和自测题。');
   if (!dates.length) {
     main.insertAdjacentHTML('beforeend', '<p class="empty">暂时没有可核对的报道。</p>');
     return;
   }
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(new Date());
+  const todayCount = affairs.filter(item => item.date === today).length;
+  const checkedAt = affairsStatus?.checkedAt && new Intl.DateTimeFormat('zh-CN', {
+    timeZone: 'Asia/Shanghai', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false,
+  }).format(new Date(affairsStatus.checkedAt));
+  const failedSources = affairsStatus?.sources?.filter(source => !source.ok).map(source => source.name) || [];
+  const latest = todayCount ? '今日已收录 ' + todayCount + ' 篇报道' : '最新收录日期 ' + dates[0] + '，今日暂未收录新报道';
+  main.insertAdjacentHTML('beforeend', '<section class="panel"><strong>' + latest + '</strong>' +
+    (checkedAt ? '<p class="sub">最近核查 北京时间 ' + esc(checkedAt) + ' · 计划每天 10:17、19:17 更新，实际时间以核查记录为准。</p>' : '') +
+    (failedSources.length ? '<p class="sub">本次未能读取 ' + esc(failedSources.join('、')) + '，已保留历史报道。</p>' : '') +
+    '<div class="actions">' + link('#readings', '人民日报等优秀文章精读 →', 'textlink') + '</div></section>');
   const [, selection, period] = location.hash.split('/');
   let mode = selection === 'month' && months.includes(period) ? 'month' : 'day';
   let day = selection === 'day' && dates.includes(period) ? period : dates[0];
   let month = mode === 'month' ? period : day.slice(0, 7);
   main.insertAdjacentHTML('beforeend', '<div class="inline"><button type="button" class="btn" data-mode="day">每日精读</button>' +
-    '<button type="button" class="outline" data-mode="month">月度汇总</button>' +
+    '<button type="button" class="outline" data-mode="month">月度考点</button>' +
     link(rss, '订阅 RSS ↗', 'textlink') + '</div><p class="sub">用 RSS 阅读器订阅可接收每日精读，每月首日另发上月汇总。</p><div id="affairs-body"></div>');
   const outlet = main.querySelector('#affairs-body');
   function render() {
@@ -104,7 +114,7 @@ export function affairsPage() {
         '<p class="lead">收录 ' + days.size + ' 个报道日、' + items.length + ' 篇报道，涉及 ' + topics.length + ' 个专题。</p><div class="stack">' +
         topics.map(topic => '<section class="panel"><h3>' + esc(topic) + '</h3>' +
           items.filter(item => item.topic === topic).map(item => '<div class="source"><strong>' + esc(item.title) +
-            '</strong><p class="prose">' + esc(item.fact) + '</p><button type="button" class="outline" data-day="' + item.date +
+            '</strong><p class="prose">' + esc(item.fact) + '</p><p class="note">复习要点　' + esc(item.focus) + '</p><a class="textlink" href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer">阅读原文 ↗</a> <button type="button" class="outline" data-day="' + item.date +
             '">' + item.date + ' · 当日精读与自测</button></div>').join('') + '</section>').join('') + '</div>';
       for (const button of outlet.querySelectorAll('[data-day]')) {
         button.onclick = () => { day = button.dataset.day; mode = 'day'; render(); outlet.querySelector('select').focus(); };

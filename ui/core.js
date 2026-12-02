@@ -1,4 +1,4 @@
-import { questions, essays } from '../data/catalog.js';
+import { questions, essays, historicalVariants } from '../data/catalog.js';
 import { methods } from '../data/methods.js';
 import {
   createState,
@@ -12,7 +12,7 @@ import {
 } from '../lib/planner.js';
 
 export { questions, methods, essays, dayKey, getMistakes, getWeaknesses, STORAGE_KEY };
-export const qmap = new Map(questions.map((q) => [q.id, q]));
+export const qmap = new Map([...questions, ...historicalVariants].map((q) => [q.id, q]));
 export const mmap = new Map(methods.map((m) => [m.id, m]));
 export const emap = new Map(essays.map((e) => [e.id, e]));
 export const main = document.getElementById('main');

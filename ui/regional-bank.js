@@ -1,6 +1,8 @@
 import { regionalDrills } from '../data/regional-drills.js';
+import { originalPaperGroups } from '../lib/archive-practice.js';
 import { main, state, questions, esc, uri, heading, back, link } from './core.js';
 export const byRegionalId = new Map(regionalDrills.map((q) => [q.id, q]));
+const originals = originalPaperGroups(questions);
 const papers = new Map();
 for (const q of regionalDrills) {
   if (!papers.has(q.paperId)) papers.set(q.paperId, []);
@@ -28,6 +30,8 @@ export function regionalPage(paperId) {
       ' 题，答对 ' +
       correct.length +
       ' 题。</p><div class="actions">' +
+      (originals.has(paperId) ? link('#originals/' + uri(paperId), '在本站做原题（' + originals.get(paperId).items.length + ' 题）', 'btn') : '') +
+      (originals.size ? link('#originals', '查看全部原题整理版') : '') +
       link('#source/' + uri((list.find((q) => !records.has(q.id)) || first).id), '继续按卷作答', 'btn') +
       '</div></section>' +
       '<div class="controls"><select aria-label="题目模块" id="src-section"><option value="">全部模块</option>' +
@@ -67,6 +71,12 @@ export function regionalPage(paperId) {
     '</select></label>';
   main.innerHTML =
     heading('各地真题库', '按试卷找到原题页，选择答案后可核对答案页。题号沿用原卷，未核实的题目跳过。') +
+    (originals.size
+      ? '<section class="panel previous"><h2>直接做原题</h2><p class="prose">' +
+        [...originals.values()].reduce((sum, group) => sum + group.items.length, 0) +
+        ' 道已整理原题可在本站作答，保留题面、图表与参考解析。各整理版的具体卷名、题号和出处见原题库。</p><div class="actions">' +
+        link('#originals', '查看全部原题整理版', 'btn') + '</div></section>'
+      : '') +
     '<details class="panel compact previous"><summary>题目从哪里来？</summary><p class="prose">这里的题按发布机构的原卷题号、原题所在页和答案页编目。' +
     regionalDrills.length +
     ' 个对卷题位可保存作答和成绩，打开原卷需要联网。不同卷型可能共用部分题目。</p><p class="prose">日常训练另有 ' +
@@ -95,19 +105,20 @@ export function regionalPage(paperId) {
         .map((qs) => {
           const q = qs[0];
           return (
-            '<a class="card" href="#pastbank/' +
-            uri(q.paperId) +
-            '"><span class="eyebrow">' +
+            '<article class="card"><span class="eyebrow">' +
             esc(q.region) +
             ' · ' +
             esc(q.year) +
-            '</span><h3>' +
+            '</span><h3><a href="#pastbank/' + uri(q.paperId) + '">' +
             esc(q.title) +
-            '</h3><p>已做 ' +
+            '</a></h3><p>已做 ' +
             qs.filter((q) => records.has(q.id)).length +
             ' / ' +
             qs.length +
-            ' 题</p></a>'
+            ' 题</p><div class="actions">' +
+            (originals.has(q.paperId) ? link('#originals/' + uri(q.paperId), '在本站做原题（' + originals.get(q.paperId).items.length + ' 题）', 'btn') : '') +
+            link('#pastbank/' + uri(q.paperId), '查看全卷题号', 'textlink') +
+            '</div></article>'
           );
         })
         .join('') || '<p>这个年度暂无已核验的对卷题，可切换地区或查看下载区。</p>';

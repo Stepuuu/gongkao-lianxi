@@ -20,9 +20,9 @@ export function materialList(selected) {
     const done = items.filter((q) => answered.has(q.id)).length;
     return '<a class="row" href="#drill/material/' + uri(id) + '"><div><strong>' +
       esc(title) + '</strong><small>已练 ' + done + ' / ' + items.length +
-      ' 题 · 原创模拟</small></div><span>整组练习 →</span></a>';
+      ' 题 · ' + (items[0].originalMedia ? '历年原卷' : '原创模拟') + '</small></div><span>整组练习 →</span></a>';
   });
-  main.innerHTML = heading(current + '材料组', '围绕同一份材料，按顺序完成五道题。作答每一问时都能回看完整材料。') +
+  main.innerHTML = heading(current + '材料组', '围绕同一份材料，按原顺序连续作答。作答每一问时都能回看完整材料。') +
     '<nav class="actions" aria-label="按模块选择材料组">' + modules.map((name) =>
       link('#materials/' + uri(name), name, name === current ? 'btn' : 'outline')).join('') +
     '</nav><section class="panel">' + rows.join('') + '</section><div class="actions">' +

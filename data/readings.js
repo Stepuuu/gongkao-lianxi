@@ -2,6 +2,54 @@
 // sample rewrites are original teaching notes, separate from the linked articles.
 export const readings = [
   {
+    id: 'governance-new-solutions', theme: '基层治理', title: '解题之中蕴新机',
+    publication: '人民日报', column: '人民时评', author: '孟繁哲', date: '2026-12-02',
+    url: 'https://paper.people.com.cn/rmrb/pc/content/202612/02/content_30194284.html',
+    question: '怎样把“创新工作方法”写成有因果关系的论证？',
+    structure: '先比较服务对象与共建参与者两种身份，再分析跨部门协作怎样增加解题条件，最后转到制度激励。读时圈出每次从案例上升到判断的位置。',
+    evidence: '北京的网约车司机志愿服务，能说明服务与参与相互促进；成都两个平台对接企业，能说明分散资源如何相遇。两例共同支持工作方式需要更新，不能互换为同一项具体措施。',
+    transfer: '写维修工单分析时，也可沿着“原来谁独自承担、哪些人参与后多了什么条件”组织一段；效果仍从题目材料中取。',
+    exercise: '依据以下题设写一句60字以内的论证：社区场地缺维护人手，居民认领绿地后，巡查发现问题的时间缩短。',
+    example: '让居民认领绿地，将日常使用者纳入巡查，能补充维护人手、及早发现问题，体现了组织参与对社区治理的帮助。',
+    essayId: 'sl-03'
+  },
+  {
+    id: 'public-service-fit', theme: '民生服务', title: '公共服务也要提升“适配度”',
+    publication: '人民日报', column: '评论员观察', author: '余璇', date: '2026-12-01',
+    url: 'https://paper.people.com.cn/rmrb/pc/content/202612/01/content_30194049.html',
+    question: '服务设施建成了，为什么还要问“谁用、何时用”？',
+    structure: '由出行与代办两个场景提出供需匹配，再讨论人群差异、资源约束和需求变化。找出文章怎样同时回应精准供给与有限资源。',
+    evidence: '预约公交调整运行方式，上门代办调整服务到达方式，两例都把使用障碍变成组织服务的依据。分析时保留“障碍—动作”的对应关系。',
+    transfer: '槐里社区概括题可按老人出行、买票、取餐的具体困难归类，再写谁怎样提供服务，避免只写“完善设施”。',
+    exercise: '请用50字以内写一项服务调整：服务台下午开放，居民多在上午经过；工作人员可轮班，但总工时不能增加。',
+    example: '根据居民到访时段调整轮班，将部分下午服务工时移至上午，并保留必要的下午窗口，提高现有人手的服务匹配度。',
+    essayId: 'sl-01'
+  },
+  {
+    id: 'innovation-long-view', theme: '创新发展', title: '创新爬坡，莫看一时起落',
+    publication: '人民日报', column: '人民时评', author: '韩忠楠', date: '2026-12-01',
+    url: 'https://paper.people.com.cn/rmrb/pc/content/202612/01/content_30194050.html',
+    question: '怎样评价创新试验的一次失误？',
+    structure: '先并置机器人展示与退赛，再把观察尺度拉长，最后提出社会评价和制度支持的要求。可学习从反差事件进入一个更一般的评价问题。',
+    evidence: '展示和真实环境检验面对的条件不同，退赛暴露短板也体现风险处置。它们支持持续检验、改进的必要性，不能据一次表现判定产业全貌。',
+    transfer: '写设备试点时，应把初步效果、暴露问题、后续验证分别落到材料中的事实，措施要说明谁记录、谁评估、何时复验。',
+    exercise: '把“试点失败也无所谓”改写为两句：题设为设备高温停机，维护组保存记录，下一轮将在同类工况复验。',
+    example: '停机暴露了设备在高温工况下的短板，应据运行记录定位原因。完成整改后，在同类工况复验并评估风险，决定是否扩大应用。',
+    essayId: 'v3-argument-02'
+  },
+  {
+    id: 'urban-small-spaces', theme: '基层治理', title: '让“边角地”成为“幸福地”',
+    publication: '人民日报', column: '人民时评', author: '韩忠楠', date: '2026-11-23',
+    url: 'https://paper.people.com.cn/rmrb/pc/content/202611/23/content_30192622.html',
+    question: '怎样把闲置空间改造写成完整治理过程？',
+    structure: '从不同城市的小空间起笔，依次追问发现需求、持续运营和资金监督。三个层次分别回答改什么、如何办久、怎样保障落实。',
+    evidence: '深圳沿通勤路径利用闲置空间，提示场地选择须联系使用场景；成都对社区资金交叉检查，提示改造还需要责任与监督。写作时分别使用。',
+    transfer: '公共空间作文可沿一位居民从家门口到活动场地的路线找问题，再补管理主体与维护办法，让空间变化连接长期使用。',
+    exercise: '围绕题设写一条60字以内的对策：闲地拟改儿童活动区，邻楼居民担心噪声，社区已有保洁轮班。',
+    example: '在现场听取家长和邻楼居民意见，协商活动时段与设施位置；将日常保洁纳入现有轮班，并定期回访噪声和设施维护情况。',
+    essayId: 'sl-09'
+  },
+  {
     id: 'community-meals', theme: '民生服务', title: '小小助老餐，惠及大民生',
     publication: '人民日报', column: '微观', author: '高世林', date: '2024-03-27',
     url: 'https://paper.people.com.cn/rmrb/html/2024-03/27/nw.D110000renmrb_20240327_1-05.htm',
@@ -74,3 +122,19 @@ export const readings = [
     essayId: 'x-argument-04'
   }
 ];
+
+
+export const recentReadings = [...readings].sort((a, b) =>
+  b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+
+export function recommendedReading(day) {
+  const available = recentReadings.filter(article => article.date <= day);
+  const today = available.find(article => article.date === day);
+  if (today) return today;
+  const start = new Date(day + 'T00:00:00Z');
+  start.setUTCDate(start.getUTCDate() - 30);
+  const recent = available.filter(article => article.date >= start.toISOString().slice(0, 10));
+  const pool = recent.length ? recent : available;
+  const days = Math.floor(Date.parse(day + 'T00:00:00Z') / 86400000);
+  return pool.length ? pool[days % pool.length] : null;
+}

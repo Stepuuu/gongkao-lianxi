@@ -88,3 +88,18 @@ test('published archive has individual exercises, real URLs and a concrete feed'
   assert.ok(feed.includes('#affairs/day/' + affairs[0].date));
   assert.ok(feed.includes('#affairs/month/2026-10'));
 });
+
+test('Xinhua stories require the political article path, publication metadata and content body', () => {
+  const source = sources.find(source => source.format === 'xinhua');
+  const path = '/politics/20261202/18f2a012c55c4424b93e7cd9e2a6f4d4/c.html';
+  const url = 'https://www.news.cn' + path;
+  assert.deepEqual(extractLinks('<a href="' + path + '">新闻</a><a href="https://other.invalid' + path + '">外链</a>', source), [url]);
+  const html = '<meta name="publishdate" content="2026-12-02"><title data="source">支持残疾人融入社区-新华网</title>' +
+    '<span id="detailContent"><p>12月2日，发布会介绍了残疾人公共服务的多项进展。</p></span>';
+  const item = parseArticle(html, source, url, '2026-12-02');
+  assert.equal(item.date, '2026-12-02');
+  assert.equal(item.title, '支持残疾人融入社区');
+  assert.equal(item.topic, '民生保障');
+  assert.equal(parseArticle(html, source, url, '2026-12-01'), null);
+  assert.equal(parseArticle(html.replace('detailContent', 'navigation'), source, url, '2026-12-02'), null);
+});

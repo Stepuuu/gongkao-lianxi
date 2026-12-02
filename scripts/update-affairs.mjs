@@ -8,6 +8,9 @@ const site = 'https://stepuuu.github.io/gongkao-lianxi/';
 export const sources = [
   { name: '生态环境部', url: 'https://www.mee.gov.cn/ywdt/szyw/' },
   { name: '国家统计局', url: 'https://www.stats.gov.cn/sj/zxfb/' },
+  { name: '国家发展改革委', url: 'https://www.ndrc.gov.cn/xwdt/xwfb/' },
+  { name: '国家发展改革委 · 政策通知', url: 'https://www.ndrc.gov.cn/xwdt/tzgg/', topic: '经济政策' },
+  { name: '新华网', url: 'https://www.news.cn/', indexUrl: 'https://www.xinhuanet.com/politics/szlb/index.html', format: 'xinhua' },
 ];
 
 function clean(text) {
@@ -24,7 +27,10 @@ export function extractLinks(html, source) {
   for (const match of html.matchAll(/<a\b[^>]*?\shref=["']([^"']+)["']/gi)) {
     let url;
     try { url = new URL(match[1], source.url); } catch { continue; }
-    if (!url.href.startsWith(source.url) || !/\/\d{6}\/t\d{8}_\d+\.s?html?$/.test(url.pathname)) continue;
+    const pathPattern = source.format === 'xinhua'
+      ? /^\/politics\/\d{8}\/[0-9a-f]{32}\/c\.html$/
+      : /\/\d{6}\/t\d{8}_\d+\.s?html?$/;
+    if (!url.href.startsWith(source.url) || !pathPattern.test(url.pathname)) continue;
     url.search = '';
     url.hash = '';
     links.add(url.href);
@@ -41,10 +47,14 @@ function meta(html, name) {
 }
 
 const perspectives = [
-  [/基层|群众工作/, '基层治理', '梳理参与者、群众诉求和具体做法，用一句话说明治理措施回应了什么问题。'],
+  [/改革|营商|民营|投资|经济|能源|价格|消费|产业|就业/, '经济发展', '将政策对象、措施和预期作用连起来，分清宏观目标与具体实施工具。'],
+  [/生态|环境|绿色|低碳|气候|保护/, '生态文明', '提取生态保护对象和治理措施，分析保护与发展的关系。'],
+  [/文化|新闻|记协|非遗|互联网|教育|科技|创新/, '文化科技', '结合报道辨认创新主体、文化传承方式和公共服务措施。'],
+  [/卫生|健康|医疗|养老|残疾|社会保障/, '民生保障', '梳理政策面向的人群、服务方式和实际需求，积累申论民生素材。'],
+  [/基层|群众工作|安全治理|交通事故/, '基层治理', '梳理参与者、群众诉求和具体做法，用一句话说明治理措施回应了什么问题。'],
   [/法规|法治|条例|立法/, '制度建设', '标出文件名称、发布主体和程序阶段。涉及草案、公布或施行时，分别核对报道用词。'],
   [/外长|外交|国际|会晤|贺电|峰会|亚太经合|会见/, '对外交流', '写清参与方、活动名称和议题，区分会议举办地、参与方和倡议提出方。'],
-  [/党内|党建|干部/, '党的建设', '从材料提取工作要求，再配对落实主体和具体措施。'],
+  [/党内|党建|干部|从严治党|政法|审查调查/, '党的建设', '从材料提取工作要求，再配对落实主体和具体措施。'],
 ];
 
 function studyQuestion(fact, title, stats) {
@@ -71,12 +81,15 @@ function studyQuestion(fact, title, stats) {
 }
 
 export function parseArticle(html, source, url, today) {
-  const title = meta(html, 'ArticleTitle');
-  const date = meta(html, 'PubDate').slice(0, 10).replaceAll('/', '-');
+  const title = meta(html, 'ArticleTitle') || (source.format === 'xinhua'
+    ? clean(html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1] || '').replace(/[-_—]新华网$/, '').trim() : '');
+  const date = (meta(html, 'PubDate') || (source.format === 'xinhua' ? meta(html, 'publishdate') : '')).slice(0, 10).replaceAll('/', '-');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > today || !title || title.length > 240) return null;
   const instant = new Date(date + 'T00:00:00Z');
   if (!Number.isFinite(instant.getTime()) || !instant.toISOString().startsWith(date)) return null;
-  const marker = html.search(/<div\b[^>]*class=["']?(?:TRS_Editor\b|trs_editor_view\b)/i);
+  const marker = source.format === 'xinhua'
+    ? html.search(/<span\b[^>]*id=["']detailContent["']/i)
+    : html.search(/<div\b[^>]*class=["']?(?:TRS_Editor\b|trs_editor_view\b)/i);
   if (marker < 0) return null;
   const body = html.slice(marker, marker + 32_000).split(/<table\b|相关阅读推荐|相关推荐/i)[0]
     .replace(/<(style|script)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
@@ -87,7 +100,7 @@ export function parseArticle(html, source, url, today) {
   if (!sentences.length) return null;
   const stats = source.name === '国家统计局';
   const perspective = perspectives.find(([pattern]) => pattern.test(title));
-  const topic = stats ? '经济运行' : (perspective?.[1] || '公共治理');
+  const topic = stats ? '经济运行' : (perspective?.[1] || source.topic || '公共治理');
 
   const attribution = meta(html, 'ContentSource');
   const factual = stats ? /\d+(?:\.\d+)?(?:%|％|亿元|万吨|种产品|万人)/ : /《[^》]+》|\d+月\d+日|签署|审议|宣布|召开|举行|出席|致贺电|会见/;
@@ -114,15 +127,15 @@ async function fetchText(url) {
   return result.text();
 }
 
-export async function collect(existing, { request = fetchText, today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(new Date()), log = console.warn } = {}) {
+export async function collect(existing, { request = fetchText, today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(new Date()), log = console.warn, onSource = () => {} } = {}) {
   const generic = item => item.quiz.prompt.startsWith('合上材料，');
   const known = new Set(existing.filter(item => !generic(item)).map(item => item.url));
   const results = await Promise.allSettled(sources.map(async source => {
-    const links = extractLinks(await request(source.url), source);
+    const links = extractLinks(await request(source.indexUrl || source.url), source);
     if (!links.length) throw Error('栏目中没有可识别的文章');
     let valid = links.some(url => known.has(url));
     const fresh = [];
-    for (const url of links.filter(url => !known.has(url))) {
+    for (const url of links.slice(0, 24).filter(url => !known.has(url))) {
       try {
         const item = parseArticle(await request(url), source, url, today);
         if (!item) throw Error('无法核对正文或发布日期');
@@ -133,8 +146,12 @@ export async function collect(existing, { request = fetchText, today = new Intl.
     if (!valid) throw Error('没有可核对的发布日期和正文');
     return fresh;
   }));
-  for (let i = 0; i < results.length; i++)
-    if (results[i].status === 'rejected') log(sources[i].name + ' ' + results[i].reason.message);
+  for (let i = 0; i < results.length; i++) {
+    const result = results[i];
+    onSource({ name: sources[i].name, url: sources[i].url, ok: result.status === 'fulfilled',
+      added: result.status === 'fulfilled' ? result.value.length : 0 });
+    if (result.status === 'rejected') log(sources[i].name + ' ' + result.reason.message);
+  }
   if (results.every(result => result.status === 'rejected')) throw Error('所有新闻来源均未取到有效数据，保留原快照。');
   const updates = results.flatMap(result => result.status === 'fulfilled' ? result.value : []);
   const refreshed = new Set(updates.map(item => item.url));
@@ -196,10 +213,13 @@ async function replaceIfChanged(path, contents) {
 
 async function run() {
   const offline = process.argv.includes('--rss-only');
-  const items = offline ? affairs : await collect(affairs);
-  if (!offline && JSON.stringify(items) !== JSON.stringify(affairs)) {
+  const checkedSources = [];
+  const items = offline ? affairs : await collect(affairs, { onSource: source => checkedSources.push(source) });
+  if (!offline) {
+    const status = { checkedAt: new Date().toISOString(), sources: checkedSources };
     await replaceIfChanged(resolve(root, 'data/affairs.js'),
-      '// Archive of dated official reports and study notes.\nexport const affairs = ' + JSON.stringify(items, null, 2) + ';\n');
+      '// Archive of dated official reports and study notes.\nexport const affairs = ' + JSON.stringify(items, null, 2) +
+      ';\nexport const affairsStatus = ' + JSON.stringify(status, null, 2) + ';\n');
   }
   await replaceIfChanged(resolve(root, 'docs/affairs.xml'), renderFeed(items));
   console.log('时政归档共 ' + items.length + ' 篇，最新发布日期 ' + items[0]?.date);

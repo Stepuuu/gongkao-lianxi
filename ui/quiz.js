@@ -1,3 +1,5 @@
+import { originalRound } from './originals.js';
+import { archiveSolution, bindArchiveMedia, hasOriginalMedia } from './archive-media.js';
 import { isExamQuestion } from '../lib/bank-inventory.js';
 import { materialSet } from './materials.js';
 import { specialtyRound, specialtySources } from '../lib/specialty-practice.js';
@@ -40,7 +42,15 @@ export function drill(mode, id) {
     title = '行测练习',
     returnTo = '#today',
     viewOnly = false;
-  if (mode === 'material') {
+  if (mode === 'original') {
+    title = '历年原卷专项';
+    returnTo = '#originals/' + uri(id);
+    items = originalRound(id, state.attempts).map(question => ({ question, reason: question.archiveTitle + ' · 第' + question.archiveNumber + '题' }));
+  } else if (mode === 'origone' && qmap.get(id)?.originalMedia) {
+    const q = qmap.get(id);
+    returnTo = '#originals/' + uri('topic~' + q.topicId);
+    items = [{ question: q, reason: q.archiveTitle + ' · 第' + q.archiveNumber + '题' }];
+  } else if (mode === 'material') {
     const set = materialSet(id);
     title = set?.title || '材料组';
     returnTo = set ? '#materials/' + uri(set.section) : '#materials';
@@ -160,7 +170,7 @@ export function drill(mode, id) {
           style +
           '" data-choice="' +
           i +
-          '" aria-pressed="' +
+          '" aria-label="选择 ' + labels[i] + '" aria-pressed="' +
           (i === selected) +
           '" ' +
           (locked ? 'disabled' : '') +
@@ -186,7 +196,7 @@ export function drill(mode, id) {
       esc(topic?.title || titleOf(q.methodId)) +
       '</h1></header>' +
       '<section class="panel"><div class="inline between"><span class="pill">' +
-      esc(originLabel(q) + ' · ' + q.difficulty) +
+      esc(q.originalMedia ? q.archiveTitle || '历年原题' : originLabel(q) + ' · ' + q.difficulty) +
       '</span><span class="sub">' +
       esc(reason) +
       '</span></div>' +
@@ -203,9 +213,8 @@ export function drill(mode, id) {
       (locked
         ? '<div class="feedback" role="region" aria-label="本题解析" tabindex="-1"><h3>' +
           (correct ? '回答正确' : '正确答案 ' + labels[q.answer]) +
-          '</h3><p>' +
-          esc(q.explanation) +
-          '</p>' +
+          '</h3>' +
+          (hasOriginalMedia(q) ? archiveSolution(q) : '<p>' + esc(q.explanation) + '</p>') +
           (overnight && !viewOnly
             ? '<p class="sub">本题计入原计划，学习记录按实际提交日期保存。</p>'
             : '') +
@@ -226,6 +235,7 @@ export function drill(mode, id) {
             : '下一题　→'
         : '确认答案') +
       '</button></div></section></div>';
+    bindArchiveMedia(main);
     main.querySelectorAll('[data-choice]').forEach(
       (b) =>
         (b.onclick = () => {

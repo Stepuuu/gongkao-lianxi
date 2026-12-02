@@ -125,13 +125,20 @@ export function xingceHub(selected) {
     '<div class="study-start">' +
     link('#drill/daily', dailyLabel + ' →', 'btn') +
     link('#direct', '直接刷题', 'outline') +
-    link('#pastbank', '各地真题', 'outline') +
+    link('#originals', '历年原卷专项', 'outline') +
     '</div>' +
+    section('考点学习') +
+    toolList([
+      ['#study/knowledge', '常识判断学习', '法律、经济、科技、人文与自然科学的重点与易混点'],
+      ['#study/politics', '政治理论学习', '党的创新理论、制度、发展政策和重要会议'],
+    ]) +
     section('按题型练习', link('#topics', '搜索考点 →', 'textlink')) +
     `<div class="module-index"><nav class="module-tabs" aria-label="行测模块">${moduleNav}</nav>
       <div class="module-content"><div class="module-title"><h3>${esc(current)}</h3>
       <div class="module-actions">
-      ${['资料分析','言语理解','判断推理'].includes(current) ? link('#materials/' + uri(current), '按材料连做五题', 'textlink') : ''}
+      ${current === '常识判断' ? link('#study/knowledge', '学习常识考点', 'textlink') : ''}
+      ${current === '政治理论' ? link('#study/politics', '学习政治理论考点', 'textlink') : ''}
+      ${['资料分析','言语理解','判断推理'].includes(current) ? link('#materials/' + uri(current), '按材料连做', 'textlink') : ''}
       ${link('#direct/' + uri('all~' + current + '~~exam'), '混练本模块 →', 'textlink')}</div></div>
       <div class="topic-choices">${topicList}</div></div></div>` +
     section('练习与学习工具') +

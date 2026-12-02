@@ -1,3 +1,4 @@
+import { archiveQuestion, hasOriginalMedia } from './archive-media.js';
 import { diagramMap } from '../data/figure-puzzles.js';
 import { figureDrawing } from './figure-drawings.js';
 import { esc } from './core.js';
@@ -11,6 +12,7 @@ function tile(cells) {
   );
 }
 export function figureStem(q) {
+  if (hasOriginalMedia(q)) return archiveQuestion(q);
   const p = diagramMap.get(q.id);
   if (p?.panels) return esc(q.stem.split('\n')[0]) + figureDrawing(p.panels, p.columns);
   if (!p) return esc(q.stem);
@@ -22,6 +24,7 @@ export function figureStem(q) {
   );
 }
 export function figureChoice(q, i) {
+  if (hasOriginalMedia(q)) return '';
   const p = diagramMap.get(q.id);
   if (p?.panels) return figureDrawing([p.choices[i]], 1, true);
   return p ? tile(p.choices[i]) : esc(q.options[i]);

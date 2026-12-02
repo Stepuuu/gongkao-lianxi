@@ -1,10 +1,12 @@
 import { archivePapers, archiveSubjects } from '../lib/archive.js';
+import { originalPaperGroups, originalsForDownload } from '../lib/archive-practice.js';
 import { sourceListPanel } from './source-practice.js';
 import { specialtyRound, specialtySource, specialtySources } from '../lib/specialty-practice.js';
 import { topics, topicIdFor } from '../data/topics.js';
 import { main, state, questions, esc, uri, heading, link, sourceList } from './core.js';
 
 const sections = ['言语理解', '判断推理', '数量关系', '资料分析', '常识判断', '政治理论'];
+const originalPapers = originalPaperGroups(questions);
 export function originLabel(q) {
   if (q.origin === 'licensed') return 'LogiQA 中文开放题库';
   if (q.origin === 'past') return q.adapted ? '历年真题改述' : '历年真题';
@@ -21,6 +23,7 @@ for (const q of questions) {
 
 function practicePanel(t) {
   const pool = topicBank.get(t.id) || [];
+  const originals = pool.filter((q) => q.originalMedia);
   const exam = pool.filter((q) => specialtySource(q) === 'exam');
   const amounts = { past: 0, 'official-sample': 0, original: 0 };
   for (const q of exam) amounts[q.origin || 'original']++;
@@ -44,7 +47,8 @@ function practicePanel(t) {
   return `<section class="panel">
     <h2>${esc(t.title)}</h2><p class="prose">考场专项共 ${exam.length} 题</p>
     <p class="sub">历年题（含改述） ${amounts.past} 题 · 官方样题 ${amounts['official-sample']} 题 · 考场专项原创 ${amounts.original} 题</p>
-    ${examAction}</section>
+    ${examAction}
+    ${originals.length ? '<div class="actions">' + link('#originals/' + uri('topic~' + t.id), '只练原卷 · ' + originals.length + ' 题', 'outline') + '</div>' : ''}</section>
     ${otherPractice}
     <details class="panel"><summary>解题步骤与例子</summary>
       <ol class="steps">${t.steps.map((step) => '<li>' + esc(step) + '</li>').join('')}</ol>
@@ -108,9 +112,15 @@ export function specialty(id) {
 }
 
 function paperCard(paper) {
+  const originals = originalsForDownload(paper, originalPapers);
+  const practice = originals.map((group) =>
+    '<div class="inline">' + link('#originals/' + uri(group.paperId), '在本站做原题（' + group.items.length + ' 题）', 'btn') +
+      '<span class="sub">' + esc(group.title) + '</span></div>'
+  ).join('');
   return `<article class="panel">
     <span class="eyebrow">${paper.year} · ${esc(paper.exam)} · ${archiveSubjects[paper.subject]}</span>
     <h3>${esc(paper.title)}</h3><p class="prose">${esc(paper.note)}</p>
+    ${practice ? '<div class="stack previous">' + practice + '</div>' : ''}
     <div class="actions">
       <a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(paper.url)}">打开 ${esc(paper.fileType)} 并下载 ↗</a>
       <a class="textlink" target="_blank" rel="noopener noreferrer" href="${esc(paper.sourceUrl)}">发布来源 ↗</a>
@@ -151,6 +161,12 @@ export function archivePage(routeSubject = location.hash.split('/')[1]) {
   main.innerHTML =
     heading((archiveSubjects[subject] || '') + '历年试卷', '按年度和地区查找题本。打开发布方 PDF 后，可用阅读器的下载按钮保存。') +
     '<nav class="actions" aria-label="试卷科目">' + subjectLinks + '</nav>' +
+    (subject !== 'shenlun' && originalPapers.size
+      ? '<section class="panel previous"><h2>在本站直接做原题</h2><p class="prose">已整理 ' +
+        [...originalPapers.values()].reduce((sum, group) => sum + group.items.length, 0) +
+        ' 道原题，保留题面、图表和参考解析。同一场考试可能有多份整理版，具体卷名、版次和出处见原题库。</p><div class="actions">' +
+        link('#originals', '查看全部原题整理版', 'btn') + '</div></section>'
+      : '') +
     '<details class="panel compact previous"><summary>逐题练习</summary>' + archivePractice(subject) + '</details>' +
     '<section><h2>试卷下载</h2><div class="controls">' +
     '<label for="archive-year">试卷年度</label><select id="archive-year"><option value="">全部年度</option>' +

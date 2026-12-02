@@ -1,3 +1,6 @@
+import { isRenderableFigure } from '../lib/daily-coverage.js';
+import { affairs } from '../data/affairs.js';
+import { recommendedReading } from '../data/readings.js';
 import { subjectPortals } from './subject-hubs.js';
 import { topics, topicIdFor } from '../data/topics.js';
 import { labPanel, bindLab } from './labs.js';
@@ -44,7 +47,9 @@ export function home() {
   const plan = planToday();
   const { items, done, essayDone, answered } = dailyProgress(plan);
   const task = emap.get(plan.essayId);
-  const figure = items.find((item) => topicIdFor(qmap.get(item.id))?.startsWith('fig-'));
+  const reading = recommendedReading(plan.day);
+  const news = [...affairs].filter(a => a.date <= plan.day).sort((a,b) => b.date.localeCompare(a.date))[0];
+  const figure = items.find((item) => isRenderableFigure(qmap.get(item.id)));
   const dailyRows = items.map((item) => {
     const q = qmap.get(item.id);
     const topic = topics.find((t) => t.id === topicIdFor(q));
@@ -72,7 +77,15 @@ export function home() {
         <p class="sub">${esc(formatRange(task))} · ${task.materials.length} 则材料</p>
         <div class="agenda-actions">${link('#essay/' + uri(task.id), (essayDone ? '回看作答' : hasDraft ? '继续练笔' : '开始练笔') + ' →', 'btn')}</div>
       </section>` : ''}
-    </div>`;
+    </div>` +
+    section('新闻与文章') +
+    '<div class="study-tools">' +
+    '<a class="study-tool" href="#affairs"><span><strong>每日新闻与时政</strong><small>' +
+    (news ? esc(news.date + ' · ' + news.title) : '按日或按月查看新闻与考点') + '</small></span><span>→</span></a>' +
+    '<a class="study-tool" href="#readings' + (reading ? '/' + uri(reading.id) : '') +
+    '"><span><strong>人民日报等优秀文章精读</strong><small>' +
+    (reading ? esc(reading.publication + ' · ' + reading.title) : '阅读评论与申论写作解读') +
+    '</small></span><span>→</span></a></div>';
 }
 
 export function methodList() {

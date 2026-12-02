@@ -1,3 +1,5 @@
+import { originalsPage } from './ui/originals.js';
+import { knowledgeStudyPage } from './ui/knowledge-study.js';
 import { xingceHub, shenlunHub } from './ui/subject-hubs.js';
 import { materialList } from './ui/materials.js';
 import { topics } from './data/topics.js';
@@ -39,9 +41,10 @@ function showDate() {
   }).format(new Date());
 }
 
-const sectionLabels = { today: '今日计划', xingce: '行测', shenlun: '申论', records: '学习记录' };
+const sectionLabels = { today: '今日计划', xingce: '行测', shenlun: '申论', affairs: '新闻时政', readings: '文章精读', records: '学习记录' };
 function activeSubject(page, value) {
   if (!page || page === 'main' || page === 'today') return 'today';
+  if (page === 'affairs' || page === 'readings') return page;
   if (page === 'records') return ['xingce', 'shenlun'].includes(value) ? value : 'records';
   if (page === 'archive') return value === 'shenlun' ? 'shenlun' : 'xingce';
   if (['shenlun', 'essays', 'essay', 'decks', 'readings'].includes(page)) return 'shenlun';
@@ -94,7 +97,9 @@ function render(moveFocus = false) {
   else if (page === 'decks') deckPage(value);
   else if (page === 'archive') archivePage(value);
   else if (page === 'papers') paperPage();
-  else if (page === 'readings') readingsPage();
+  else if (page === 'readings') readingsPage(value);
+  else if (page === 'originals') originalsPage(value);
+  else if (page === 'study') knowledgeStudyPage(value);
   else if (page === 'affairs') affairsPage();
   else if (page === 'methods') methodList();
   else if (page === 'method') methodDetail(value);

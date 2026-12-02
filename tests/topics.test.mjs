@@ -99,7 +99,7 @@ test('the law drill covers constitutional, civil, administrative and patent ques
   const topic = byTopic.get('law');
   assert.equal(topic.title, '法律常识');
   const laws = questions.filter(q => topicIdFor(q) === topic.id);
-  for (const id of ['x-civics-05','topic-law-01','topic-law-02','topic-law-03','knowledge-real-cn-2024-city-12']) {
+  for (const id of ['x-civics-05','topic-law-01','topic-law-02','topic-law-03','original-regional-cn-2024-city-12']) {
     assert.ok(laws.some(q => q.id === id), id);
   }
   for (const q of laws.filter(q => q.id.startsWith('topic-law-'))) {

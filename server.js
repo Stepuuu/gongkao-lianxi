@@ -19,6 +19,7 @@ const require = createRequire(import.meta.url);
 const samples = new Set(
   essays.filter((task) => task.type === '文章写作').map((task) => '/examples/' + task.id + '.pptx'),
 );
+contentTypes.webp = 'image/webp';
 contentTypes.pptx = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
 async function serveStatic(req, res, config, deckConfig) {
   if (!['GET', 'HEAD'].includes(req.method)) {
@@ -30,17 +31,19 @@ async function serveStatic(req, res, config, deckConfig) {
   const isPageAsset = ['/index.html', '/styles.css', '/app.js'].includes(file);
   const isModuleAsset = /^\/(data|lib|ui)\/(?:[\w-]+\/)*[\w-]+\.(?:js|css|json)$/.test(file);
   const isPdfAsset = /^\/pdf\/(pdf(?:\.worker)?\.min\.mjs|cmaps\/[\w-]+\.bcmap)$/.test(file);
+  const isExamMedia = /^\/exam-media\/[a-zA-Z0-9][a-zA-Z0-9_-]*\.webp$/.test(file);
   const isPptxRuntime = file === '/vendor/pptxgen.bundle.js';
-  if (!isPageAsset && !isModuleAsset && !isPdfAsset && !isPptxRuntime && !samples.has(file))
+  if (!isPageAsset && !isModuleAsset && !isPdfAsset && !isPptxRuntime && !isExamMedia && !samples.has(file))
     return sendJson(res, 404, { error: '资源不存在。' });
   const filename = isPptxRuntime
     ? resolve(dirname(require.resolve('pptxgenjs')), 'pptxgen.bundle.js')
-    : resolve(root, samples.has(file) || isPdfAsset ? 'docs' : '.', '.' + file);
+    : resolve(root, samples.has(file) || isPdfAsset || isExamMedia ? 'docs' : '.', '.' + file);
   try {
     if ((await realpath(filename)) !== filename) return sendJson(res, 404, { error: '资源不存在。' });
     let contents = await readFile(filename);
     if (file === '/index.html') {
       const tags = [
+        '<meta name="archive-media-root" content="./exam-media/">',
         '<meta name="pptx-library" content="./vendor/pptxgen.bundle.js">',
         config ? '<meta name="review-service" content="./api/review">' : '',
         deckConfig ? '<meta name="deck-service" content="./api/deck">' : '',
@@ -50,7 +53,7 @@ async function serveStatic(req, res, config, deckConfig) {
       contents = Buffer.from(contents.toString('utf8').replace('</head>', tags + '\n</head>'));
     }
     res.writeHead(200, {
-      'Content-Type': isPdfAsset
+      'Content-Type': isExamMedia ? contentTypes.webp : isPdfAsset
         ? file.endsWith('.mjs')
           ? 'text/javascript; charset=utf-8'
           : 'application/octet-stream'

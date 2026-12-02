@@ -138,7 +138,7 @@ export function directPage(key) {
           'btn',
         )
       : '') +
-    link('#pastbank', '按年份、地区做原卷题') +
+    link('#originals', '刷原题图表与解析') + link('#pastbank', '按整卷对照作答') +
     '</div>' +
     inventoryPanel(level, inventory) +
     '<details class="panel previous"><summary>题库来源与许可</summary><p class="prose">历年题标注年份、卷别与来源；改述题保留考查关系，题目说明中注明改写。Hanmeng Liu 等编制的 LogiQA 2.0 中文数据包含公考与练习题，未逐题标注原考年份和地区。题库提供答案键，缺少原解析的条目会注明。</p><p><a target="_blank" rel="noopener" href="https://github.com/csitfun/LogiQA2.0_Chinese">LogiQA 2.0 中文作者仓库</a> · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a></p></details><div class="panel previous" id="direct-items"></div>';

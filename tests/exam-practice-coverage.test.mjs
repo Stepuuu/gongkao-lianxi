@@ -14,7 +14,7 @@ test('every topic can start a complete ten-question exam round', () => {
   }
 });
 
-test('each shared-material set has five distinct questions in one module', () => {
+test('shared-material sets have distinct questions in one module; original practice sets have five', () => {
   const bySection = new Map(topics.map((t) => [t.id, t.section]));
   const sets = new Map();
   for (const q of questions.filter((q) => q.materialId)) {
@@ -23,8 +23,9 @@ test('each shared-material set has five distinct questions in one module', () =>
   }
   const counts = new Map();
   for (const [id, items] of sets) {
-    assert.equal(items.length, 5, id);
-    assert.equal(new Set(items.map((q) => q.stem)).size, 5, id);
+    if (items[0].originalMedia) assert.ok(items.every(q => q.originalMedia?.materialImages.length), id);
+    else assert.equal(items.length, 5, id);
+    assert.equal(new Set(items.map((q) => q.stem)).size, items.length, id);
     assert.equal(new Set(items.map((q) => q.materialTitle)).size, 1, id);
     const section = bySection.get(topicIdFor(items[0]));
     assert.ok(items.every((q) => bySection.get(topicIdFor(q)) === section && isExamQuestion(q)));

@@ -1,3 +1,4 @@
+import { archiveSolution, bindArchiveMedia, hasOriginalMedia } from './archive-media.js';
 import { isExamQuestion } from '../lib/bank-inventory.js';
 import { figureStem, figureChoice } from './figures.js';
 import { topics, topicIdFor } from '../data/topics.js';
@@ -216,7 +217,7 @@ function workbench(paper, sheetOpen = true) {
         (opt, i) =>
           '<button class="choice" type="button" data-choice="' +
           i +
-          '"><span class="letter">' +
+          '" aria-label="选择 ' + letter(i) + '"><span class="letter">' +
           letter(i) +
           '</span><span>' +
           figureChoice(q, i) +
@@ -232,6 +233,7 @@ function workbench(paper, sheetOpen = true) {
     '<div class="actions"><button id="paper-finish" class="btn">交卷并查看解析</button>' +
     link('#papers/history', '我的试卷', 'textlink') +
     '</div></div>';
+  bindArchiveMedia(main);
   const clock = main.querySelector('#paper-clock');
   timer = setInterval(() => {
     if (!clock.isConnected) {
@@ -344,9 +346,9 @@ function result(paper) {
           esc(q.section) +
           ' · ' +
           status +
-          '</summary><p class="question">' +
+          '</summary><div class="question">' +
           figureStem(q) +
-          '</p><div class="choices">' +
+          '</div><div class="choices">' +
           q.options
             .map(
               (opt, n) =>
@@ -365,9 +367,9 @@ function result(paper) {
           letter(q.answer) +
           ' · 你的选择 ' +
           (choice === null ? '未作答' : letter(choice)) +
-          '</h3><p class="prose">' +
-          esc(q.explanation) +
-          '</p><p class="sub">题源 · ' +
+          '</h3>' +
+          (hasOriginalMedia(q) ? archiveSolution(q) : '<p class="prose">' + esc(q.explanation) + '</p>') +
+          '<p class="sub">题源 · ' +
           esc(sourceLabel(q)) +
           '</p>' +
           questionSources(q) +
@@ -376,6 +378,7 @@ function result(paper) {
       })
       .join('') +
     '</div>';
+  bindArchiveMedia(main);
 }
 
 export function paperPage() {

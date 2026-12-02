@@ -1,3 +1,4 @@
+import { archiveOriginals } from './archive-originals.js';
 import { questions as readingFocus } from './exam-reading-focus.js';
 import { questions as mathFocus } from './exam-focus-math-v3.js';
 import { questions as passages } from './exam-passages-v3.js';
@@ -37,7 +38,7 @@ import { orderLabQuestions } from './order-lab.js';
 import { extraQuestions, extraEssays } from './extension/index.js';
 
 // Both the static app and the optional local review server use this catalog.
-export const questions = [
+const existingQuestions = [
   ...baseQuestions,
   ...idiomLabQuestions,
   ...orderLabQuestions,
@@ -65,4 +66,18 @@ export const questions = [
   ...[readingFocus, mathFocus, passages, logicSets, quantV3, verbalV3, reasonV3, figureV3, statsV3, knowledgeV3, politicsV3].flat()
     .map((question) => ({ ...question, practiceLevel: 'exam' })),
 ];
+// Keep the exact old option order available to existing attempts, bookmarks and plans.
+const represented = new Set(archiveOriginals.flatMap((q) => [q.originalId, ...(q.archiveAliases || [])]));
+const openEquivalents = {
+  'logiqa2-zh-train-9201': 'regional-ah-2020-24',
+  'logiqa2-zh-train-9123': 'regional-ah-2020-29',
+};
+function sourceRef(q) {
+  if (q.originalId) return q.originalId;
+  if (openEquivalents[q.id]) return openEquivalents[q.id];
+  if (/^js-\d{4}-[abc]-math-\d+$/.test(q.id)) return 'regional-' + q.id.replace('-math-', '-');
+  return null;
+}
+export const historicalVariants = existingQuestions.filter(q => represented.has(sourceRef(q)));
+export const questions = [...existingQuestions.filter(q => !represented.has(sourceRef(q))), ...archiveOriginals];
 export const essays = [...baseEssays, ...extraEssays, ...caseEssays];

@@ -1,3 +1,4 @@
+import { isRenderableFigure } from '../lib/daily-coverage.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createState, ensurePlan, exportBackup, parseBackup } from '../lib/planner.js';
@@ -10,7 +11,7 @@ const labels = new Map(topics.map((t) => [t.id, t.section]));
 function verify(plan) {
   const sub = plan.items.map((it) => topicIdFor(bank.get(it.id)));
   assert.equal(new Set(sub.map((s) => labels.get(s))).size, 6);
-  assert.ok(plan.items.some((item) => diagramMap.has(item.id)));
+  assert.ok(plan.items.some((item) => isRenderableFigure(bank.get(item.id))));
   assert.equal(new Set(plan.items.map((it) => it.id)).size, plan.items.length);
 }
 test('every new daily plan covers six sections and includes a figure exercise over a calendar month', () => {
@@ -82,8 +83,8 @@ test('retired daily slots are replaced in place and completed work survives the 
   const plan = ensurePlan(state, day, questions, essays);
   const original = structuredClone(plan);
   const retired = new Set([
-    plan.items.find(item => diagramMap.has(item.id)).id,
-    plan.items.find(item => !diagramMap.has(item.id)).id,
+    plan.items.find(item => isRenderableFigure(bank.get(item.id))).id,
+    plan.items.find(item => !isRenderableFigure(bank.get(item.id))).id,
   ]);
   state.attempts = plan.items.slice(0, 4).map(({ id }) => ({
     questionId: id, methodId: bank.get(id).methodId, day, choice: 0, correct: true,
